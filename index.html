@@ -26,7 +26,7 @@
 
     <header id="atas">
       <nav id="menu" aria-label="Halaman"></nav>
-      <button id="bahasa" type="button"></button>
+      <div class="alat"><button id="suara" type="button" aria-pressed="false"></button><button id="bahasa" type="button"></button></div>
     </header>
 
     <main>
@@ -55,13 +55,15 @@
           </div>
           <div class="bayang" aria-hidden="true"></div>
           <div id="tur"></div>
+          <p id="jam-pertama"></p>
+          <div id="merah" aria-hidden="true"></div>
           <nav id="daftar" aria-label="Proyek"></nav>
         </div>
       </section>
 
       <section id="kontak" aria-labelledby="kontak-judul">
         <div class="lekat belakang"><h2 id="kontak-judul"></h2></div>
-        <div class="lekat depan"><img class="statis" src="/foto/koko.webp" width="875" height="1500" alt="" loading="lazy" /><ul id="hubungi"></ul></div>
+        <div class="lekat depan"><img class="statis" src="/foto/koko.webp" width="875" height="1500" alt="" loading="lazy" /><div id="hubungi"></div><p id="balasan" class="sr" aria-live="polite"></p></div>
       </section>
     </main>
     <div id="tanda" aria-hidden="true"></div>

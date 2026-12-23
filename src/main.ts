@@ -12,6 +12,7 @@ import { MINI } from './minis';
 import { Nama } from './nama';
 import type { Potret } from './potret';
 import type { Klik, Ruang } from './ruang';
+import { Suara } from './suara';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 const $ = <E extends HTMLElement>(q: string) => document.querySelector<E>(q)!;
@@ -31,7 +32,6 @@ let buka: Id | null = null;
 let bersih: (() => void) | void;
 let asal: HTMLElement | null = null;
 let langkah = -1;
-let picu: ScrollTrigger | null = null; // pemicu gulir ruangan
 
 /* ---------- gulir halus ---------- */
 const lenis = tenang ? null : new Lenis({ lerp: 0.095, wheelMultiplier: 0.95 });
@@ -41,18 +41,21 @@ gsap.ticker.add((t) => {
   const dt = Math.min(0.05, t - lalu); lalu = t;
   lenis?.raf(t * 1000);
   if (scrollY < innerHeight * 2) nama.langkah(t, dt);
+  pantau(dt);
   geserSabuk(dt);
   potret?.gambar(t, dt);
+  bukaKaca();
   gambarGerak(t);
 });
 gsap.ticker.lagSmoothing(0);
-const lompat = (y: number, cepat = false) => { if (lenis) lenis.scrollTo(y, { immediate: cepat, force: true, duration: 1.6 }); else scrollTo(0, y); };
+const lompat = (y: number, cepat = false) => { if (lenis) { lenis.resize(); lenis.scrollTo(y, { immediate: cepat, force: true, duration: 1.6 }); } else scrollTo(0, y); };
 
 /* ---------- siang / malam di ruangan ---------- */
 const malam = () => akar.dataset.waktu === 'malam';
 function setMalam(b: boolean) { akar.dataset.waktu = b ? 'malam' : 'siang'; ruang?.setMalam(b); }
 
 /* ---------- teks ---------- */
+const suara = new Suara();
 const nama = new Nama($('#nama'), 'Alfarezel', tenang);
 const pecahan: SplitText[] = [];
 let konteks: gsap.Context | null = null;
@@ -63,6 +66,8 @@ function teks() {
   [['#pembuka', UI.fotoPanggung], ['#tentang', UI.fotoPembuka], ['#kontak', UI.fotoKontak]].forEach(([q, x]) => { $<HTMLImageElement>(`${q} .statis`).alt = tr(x as string); });
   bahasa.textContent = tr(UI.bahasaP);
   bahasa.setAttribute('aria-label', tr(UI.bahasa));
+  tombolSuara();
+  $('#jam-pertama').textContent = tr(UI.jamPertama);
   $('#sabuk').replaceChildren(h('div', {}, ...Array.from({ length: 4 }, () => h('span', {}, tr(UI.sabuk)))));
   $('#tentang-judul').textContent = tr(UI.tentang);
   $('#cerita').replaceChildren(...TENTANG.isi.map((p) => h('p', {}, tr(p))));
@@ -83,8 +88,13 @@ function teks() {
   );
   daftar.replaceChildren(...TUR.map((id, i) => h('button', { type: 'button', onclick: () => keLangkah(i + 1) }, h('span', {}, tr(karya(id).judul)))));
   $('#kontak-judul').textContent = tr(UI.kontak);
-  $('#hubungi').replaceChildren(...KONTAK.map(([a, b, u]) => h('li', {}, h('a', { href: u, ...(u.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {}) },
-    h('span', {}, a), h('strong', { 'data-teks': b }, h('b', {}, b))))));
+  const nama0 = $<HTMLInputElement>('#namamu')?.value ?? '';
+  $('#hubungi').replaceChildren(
+    h('form', { id: 'salam', onsubmit: menyapa }, h('label', { for: 'namamu' }, tr(UI.namamu)),
+      h('input', { id: 'namamu', type: 'text', maxlength: 24, autocomplete: 'given-name', enterkeyhint: 'go', placeholder: tr(UI.ketik), value: nama0 }), h('button', { type: 'submit' }, tr(UI.sapa))),
+    h('ul', {}, ...KONTAK.map(([a, b, u]) => h('li', {}, h('a', { href: u, 'data-ke': a, ...(u.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {}) },
+      h('span', {}, a), h('strong', { 'data-teks': b }, h('b', {}, b)), a === 'GitHub' && h('small', { id: 'push' }))))));
+  tulisPush();
   langkah = -1;
   gerakkan();
 }
@@ -102,7 +112,7 @@ function geserSabuk(dt: number) {
 }
 
 /* ---------- semua gerak yang terikat gulir ---------- */
-const S = { t1: 0, t2: 0, geserB: 0, perbesar: 1, bentuk: 0, muncul: 0 };
+const S = { t1: 0, t2: 0, t3: 0, geserB: 0, perbesar: 1, bentuk: 0, muncul: 0, zoom: 0, awal: 0, akhir: 0 };
 const garis = new Garis($('#garis'));
 const ukur = $('#ukur');
 function gambarGerak(t: number) {
@@ -121,13 +131,90 @@ function ukurTata() {
   const p = [...$('#cerita').children] as HTMLElement[];
   if (hp && p.length) akar.style.setProperty('--batas-teks', `${Math.min(...p.map((e) => e.offsetTop)) + 6}px`);
 }
-const adegan = (a: string) => { akar.dataset.adegan = a; };
+
+/* ---------- perjalanan lewat jam ----------
+   Panjang tiap babak dalam tinggi layar: masuk ke kaca jam tangan, mundur dari jam dinding, tur, jeda, lalu menyelam ke angka merah. */
+const BABAK = { masuk: 1.5, mundur: 1, tur: 8.4, tahan: 0.5, keluar: 1.8 };
+const JUMLAH = Object.values(BABAK).reduce((a, b) => a + b, 0);
+const proyek = $('#proyek'), kaca = $('#proyek .lekat'), merah = $('#merah');
+proyek.style.height = `${(JUMLAH + 1) * 100}svh`;
+proyek.style.marginTop = `${-(BABAK.masuk + 1) * 100}svh`;
+$('#tentang').style.height = `${(4.2 + BABAK.masuk + 1) * 100}svh`;
+const Y = { proyek: 1e9, mundur: 1e9, tur: 1e9, turPanjang: 1, keluar: 1e9, habis: 1e9, tentang: 1e9, layar: 1 };
+function ukurPosisi() {
+  const v = proyek.offsetHeight / (JUMLAH + 1), p = proyek.offsetTop;
+  Y.layar = v; Y.tentang = $('#tentang').offsetTop; Y.proyek = p; Y.mundur = p + BABAK.masuk * v; Y.tur = Y.mundur + BABAK.mundur * v; Y.turPanjang = BABAK.tur * v;
+  Y.keluar = Y.tur + Y.turPanjang + BABAK.tahan * v;
+  Y.habis = p + proyek.offsetHeight - kaca.offsetHeight; // titik ruangan berhenti menempel
+}
+const jepit = (v: number) => Math.min(1, Math.max(0, v));
+const turKini = () => jepit((scrollY - Y.tur) / Y.turPanjang);
+let hidup = false, lampuNyala: boolean | null = null;
+const dulu = { t1: 0, t2: 0, t3: 0, zoom: 0, akhir: 0 };
+function pantau(dt: number) {
+  const y = scrollY, ikut = tenang || !dt ? 1 : 1 - Math.exp(-dt * 8.5);
+  const dekati = (k: 'zoom' | 'awal' | 'akhir', v: number) => { S[k] += (v - S[k]) * ikut; if (Math.abs(v - S[k]) < 0.0006) S[k] = v; };
+  dekati('zoom', jepit((y - Y.proyek) / (Y.mundur - Y.proyek)));
+  dekati('awal', jepit((y - Y.mundur) / (Y.tur - Y.mundur)));
+  dekati('akhir', jepit((y - Y.keluar) / (Y.habis - Y.keluar)));
+  const tp = turKini(), diDalam = S.zoom > 0.0005 && S.akhir < 0.998;
+
+  if (potret) {
+    Object.assign(potret.s, { zoom: S.zoom, t3: S.t3 });
+    potret.diam = S.zoom >= 0.9995 && S.akhir < 0.9;
+    potret.s.pasang = y > Y.tur + Y.layar * 2 ? (S.t3 > 0 ? 2 : 1) : 0;
+  }
+  const jauh = y > Y.tur + Y.layar * 2;
+  akar.classList.toggle('merah', jauh);
+  if (jauh) void tanyaGitHub();
+  akar.classList.toggle('bercerita', S.geserB > 0.4 && S.zoom < 0.001);
+  if (ruang) {
+    ruang.setAwal(S.awal); ruang.setJalur(tp * AKHIR, TUR); ruang.setAkhir(S.akhir);
+    if (diDalam !== hidup) ruang.jeda(!(hidup = diDalam));
+    const nyala = S.awal > 0.6 && S.akhir < 0.14;
+    if (nyala !== lampuNyala) { lampuNyala = nyala; nyalakan(nyala); }
+  }
+  merah.style.opacity = String(tenang ? S.akhir : jepit((S.akhir - 0.95) / 0.035));
+  kaca.classList.toggle('menyelam', S.akhir > 0.6);
+  $('#jam-pertama').classList.toggle('ada', S.akhir > 0.3 && S.akhir < 0.68);
+
+  const n = S.zoom < 1 || (S.awal < 0.74 && !buka) ? -1 : S.akhir > 0.02 ? -2 : Math.round(tp * AKHIR);
+  gantiLangkah(n);
+  const a = S.akhir >= 0.998 ? 'kontak' : S.zoom > 0.55 ? 'proyek' : y > Y.tentang - Y.layar * 0.6 ? 'tentang' : 'pembuka';
+  if (akar.dataset.adegan !== a) akar.dataset.adegan = a;
+
+  if (suara.nyala && dt) {
+    const laju = (Math.abs(S.t1 - dulu.t1) + Math.abs(S.t2 - dulu.t2) + Math.abs(S.t3 - dulu.t3) + Math.abs(S.zoom - dulu.zoom) * 1.3 + Math.abs(S.akhir - dulu.akhir) * 1.3) / dt;
+    suara.langkah(S.zoom * (1 - S.akhir), laju, Math.max(S.zoom * (1 - S.awal), Math.sin(S.akhir * Math.PI)) * 0.8);
+  }
+  dulu.t1 = S.t1; dulu.t2 = S.t2; dulu.t3 = S.t3; dulu.zoom = S.zoom; dulu.akhir = S.akhir;
+}
+/** Ruangan hanya terlihat lewat kaca jam tangan. Bentuk lubangnya dihitung dari foto, jadi keduanya selalu menempel. */
+let bentukKaca = '';
+function bukaKaca() {
+  const z = S.zoom, tampak = z > 0.0005 && S.akhir < 0.998, pudar = tenang || !potret; // tanpa foto jam, ruangan cukup memudar masuk
+  let c = 'none', geser = 'none';
+  if (tampak && z < 0.9995 && !pudar) {
+    const j = potret!.jendela;
+    const a = j.w / 2, b = j.h / 2, q = Math.min(a, b) * j.potong * 2, cs = Math.cos(j.miring), sn = Math.sin(j.miring);
+    c = `polygon(${[[-a + q, -b], [a - q, -b], [a, -b + q], [a, b - q], [a - q, b], [-a + q, b], [-a, b - q], [-a, -b + q]].map(([x, y]) => `${(j.x + x * cs - y * sn).toFixed(1)}px ${(j.y + x * sn + y * cs).toFixed(1)}px`).join(',')})`;
+    // isi ruangan ikut mengecil ke dalam kaca, jadi angka jamnya utuh sejak awal
+    const W = akar.clientWidth, H = kaca.offsetHeight;
+    geser = `translate(${(j.x - W / 2).toFixed(1)}px, ${(j.y - H / 2).toFixed(1)}px) rotate(${j.miring.toFixed(4)}rad) scale(${Math.min(1, Math.max(j.w / W, j.h / H) * 1.01).toFixed(4)})`;
+  }
+  const kunci = `${tampak}|${c}|${z < 0.1 || pudar ? z.toFixed(3) : 1}`;
+  if (kunci === bentukKaca) return;
+  bentukKaca = kunci;
+  kaca.style.visibility = tampak ? 'visible' : 'hidden';
+  kaca.style.clipPath = c;
+  wadah.style.transform = geser;
+  kaca.style.opacity = String(pudar ? z : jepit(z / 0.07));
+}
 function gerakkan() {
   konteks?.revert();
   pecahan.splice(0).forEach((p) => p.revert());
-  picu = null;
   konteks = gsap.context(() => {
-    const kirim = () => { akar.classList.toggle('bercerita', S.geserB > 0.4); if (potret) Object.assign(potret.s, { t1: S.t1, t2: S.t2, geserB: S.geserB, perbesar: S.perbesar }); };
+    const kirim = () => { if (potret) Object.assign(potret.s, { t1: S.t1, t2: S.t2, geserB: S.geserB, perbesar: S.perbesar }); };
     Object.assign(S, { t1: 0, t2: 0, geserB: 0, perbesar: 1, bentuk: 0, muncul: 0 });
 
     /* 1. nama terlempar, foto hancur dan tersusun ulang */
@@ -140,7 +227,7 @@ function gerakkan() {
 
     /* 2. orangnya di tengah, lalu bergeser memberi tempat untuk cerita */
     const p = [...$('#cerita').children] as HTMLElement[];
-    const b = gsap.timeline({ onUpdate: kirim, scrollTrigger: { trigger: '#tentang', start: 'top top', end: 'bottom bottom', scrub: tenang ? true : 0.6 } });
+    const b = gsap.timeline({ onUpdate: kirim, scrollTrigger: { trigger: '#tentang', start: 'top top', end: () => proyek.offsetTop, scrub: tenang ? true : 0.6 } });
     b.to(S, { geserB: 1, duration: 0.16, ease: 'power2.inOut' }, 0.12).to('#sabuk', { yPercent: -60, autoAlpha: 0, duration: 0.14, ease: 'power2.in' }, 0.13);
     const mulai = 0.24, jatah = (1 - mulai) / p.length;
     b.to(S, { muncul: 1, duration: jatah * 0.5, ease: 'none' }, mulai)
@@ -156,31 +243,18 @@ function gerakkan() {
       b.to(x.words, { opacity: 0, y: tenang ? 0 : -34, duration: jatah * 0.12, stagger: { amount: jatah * 0.05 }, ease: 'power1.in' }, t + jatah * 0.82);
     });
 
-    /* 3. ruangan membuka dari celah, lampu menyala, kamera terbang */
-    if (!tenang) {
-      gsap.fromTo('#proyek .lekat', { clipPath: 'inset(16% 30% 34% 30% round 18px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'power1.inOut', scrollTrigger: { trigger: '#proyek', start: 'top 92%', end: 'top top', scrub: true } });
-      gsap.fromTo('#ruang', { scale: 1.35 }, { scale: 1, ease: 'none', scrollTrigger: { trigger: '#proyek', start: 'top bottom', end: 'top top', scrub: true } });
-    }
-    picu = ScrollTrigger.create({
-      trigger: '#proyek', start: 'top top', end: 'bottom bottom',
-      onUpdate: (s) => { ruang?.setJalur(s.progress * AKHIR, TUR); gantiLangkah(Math.round(s.progress * AKHIR)); },
-      onEnter: (s) => { nyalakan(true); gantiLangkah(Math.round(s.progress * AKHIR)); }, onLeaveBack: () => { nyalakan(false); gantiLangkah(-1); },
-    });
-    ScrollTrigger.create({ trigger: '#proyek', start: 'top top', end: 'bottom bottom', onToggle: (s) => { if (potret) potret.diam = s.isActive; } });
-    ScrollTrigger.create({ trigger: '#proyek', start: '40% center', onEnter: () => { if (potret) potret.s.pasang = 1; akar.classList.add('merah'); }, onLeaveBack: () => { if (potret) potret.s.pasang = 0; akar.classList.remove('merah'); } });
+    /* 3. jam tangan, ruangan, dan jam dinding diatur di pantau() */
 
     /* 4. penutup merah */
     const j = SplitText.create('#kontak-judul', { type: 'lines,chars', linesClass: 'baris-judul' }); pecahan.push(j);
-    const k = gsap.timeline({ onUpdate: kirim, scrollTrigger: { trigger: '#kontak', start: 'top 75%', end: 'bottom bottom', scrub: tenang ? true : 0.6 } });
+    const k = gsap.timeline({ onUpdate: kirim, scrollTrigger: { trigger: '#kontak', start: 'top top', end: 'bottom bottom', scrub: tenang ? true : 0.6 } });
     k.to(S, { t2: 1, duration: 0.86, ease: 'none' }, 0)
       .from(j.chars, { yPercent: tenang ? 0 : 115, rotation: tenang ? 0 : 7, duration: 0.3, stagger: { amount: 0.3 }, ease: 'power3.out' }, 0.2)
-      .from('#hubungi li', { autoAlpha: 0, x: tenang ? 0 : -60, duration: 0.18, stagger: 0.06, ease: 'power2.out' }, 0.62);
+      .from('#hubungi form, #hubungi li', { autoAlpha: 0, x: tenang ? 0 : -60, duration: 0.18, stagger: 0.06, ease: 'power2.out' }, 0.62);
 
-    for (const [id, st] of [['pembuka', 'top top'], ['tentang', 'top 60%'], ['proyek', 'top 8%'], ['kontak', 'top 5%']] as const) {
-      ScrollTrigger.create({ trigger: `#${id}`, start: st, end: 'bottom 5%', onToggle: (s) => { if (s.isActive) adegan(id); } });
-    }
   });
   ScrollTrigger.refresh();
+  ukurPosisi();
   ukurTata();
 }
 
@@ -189,6 +263,7 @@ let kedip: gsap.core.Timeline | null = null;
 function nyalakan(b: boolean) {
   if (!ruang) return;
   kedip?.kill();
+  if (S.zoom === 1) suara.lampu();
   if (tenang) { ruang.nyala.value = 1; return; }
   kedip = gsap.timeline();
   if (b) [[0.9, 0.05], [0.12, 0.09], [0.7, 0.04], [0.1, 0.16], [1, 0.5]].forEach(([v, d]) => kedip!.to(ruang!.nyala, { value: v, duration: d }));
@@ -203,10 +278,12 @@ function gantiLangkah(n: number) {
   [...daftar.children].forEach((e, i) => (i === n - 1 ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current')));
   daftar.classList.toggle('ada', n > 0 && n < AKHIR);
   $('.bayang').classList.toggle('pekat', n === AKHIR);
+  $('.bayang').classList.toggle('padam', n < 0);
   for (const e of tur.children) if (e !== kini && e !== dulu) { gsap.killTweensOf(e); gsap.set(e, { autoAlpha: 0 }); }
   if (dulu) { gsap.killTweensOf(dulu); gsap.to(dulu, { autoAlpha: 0, yPercent: tenang ? 0 : -6, duration: tenang ? 0 : 0.25, ease: 'power2.in' }); }
   if (kini) masuk(kini, dulu ? 0.12 : 0);
-  if (n >= 0) setMalam(n < AKHIR);
+  if (n >= -1) setMalam(n < AKHIR);
+  if (n > 0) suara.pindah();
   if (n >= 4) void ruang?.siapkan('day'); // siang baru dipakai di akhir tur
   if (!buka) arahkan();
 }
@@ -225,7 +302,7 @@ function masuk(e: HTMLElement, tunda: number) {
     gsap.fromTo(e.querySelectorAll('.ket > *'), { y: 34, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, delay: tunda + 0.25, stagger: 0.09, ease: 'power3.out', overwrite: true });
   } else gsap.fromTo(e.querySelectorAll('h3, li'), { y: 70, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.9, delay: tunda, stagger: 0.07, ease: 'expo.out', overwrite: true });
 }
-const yLangkah = (i: number) => (picu ? picu.start + ((picu.end - picu.start) * i) / AKHIR : 0);
+const yLangkah = (i: number) => Y.tur + (Y.turPanjang * i) / AKHIR;
 const keLangkah = (i: number, cepat = false) => lompat(yLangkah(i), cepat);
 
 function arahkan() {
@@ -291,16 +368,73 @@ function rute() {
 addEventListener('hashchange', rute);
 addEventListener('popstate', rute);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && buka) tutupLembar(); });
-addEventListener('resize', () => { arahkan(); ukurTata(); });
+addEventListener('resize', () => { arahkan(); ukurPosisi(); ukurTata(); });
 $('#menu').addEventListener('click', (e) => {
   const id = (e.target as HTMLElement).closest('a')?.hash;
   if (!id) return;
   e.preventDefault();
   if (buka) tutupLembar();
-  const y = $(id).getBoundingClientRect().top + scrollY;
-  lompat(id === '#kontak' ? document.body.scrollHeight - innerHeight : id === '#tentang' ? y + innerHeight * 0.1 : y + 2);
+  lompat(id === '#kontak' ? document.body.scrollHeight - innerHeight : id === '#tentang' ? Y.tentang + innerHeight * 0.1 : Y.tur + 2);
 });
 bahasa.onclick = () => setLang(getLang() === 'id' ? 'en' : 'id');
+
+/* ---------- suara ---------- */
+const tombol = $<HTMLButtonElement>('#suara');
+function tombolSuara() { tombol.textContent = tr(suara.nyala ? UI.suaraMati : UI.suara); tombol.setAttribute('aria-pressed', String(suara.nyala)); }
+tombol.onclick = () => { suara.ubah(!suara.nyala); tombolSuara(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && suara.nyala) { suara.ubah(false); tombolSuara(); } });
+
+/* ---------- memiringkan HP menggerakkan cahaya dan kamera ---------- */
+const miring = { x: 0, y: 0 };
+if (!tenang && matchMedia('(pointer: coarse)').matches) {
+  let g0: number | null = null, b0 = 0;
+  addEventListener('deviceorientation', (e) => {
+    if (e.gamma === null || e.beta === null) return;
+    if (g0 === null) { g0 = e.gamma; b0 = e.beta; }
+    // titik nol pelan-pelan mengikuti cara HP dipegang
+    g0 += (e.gamma - g0) * 0.006; b0 += (e.beta - b0) * 0.006;
+    miring.x = Math.max(-1, Math.min(1, (e.gamma - g0) / 20)); miring.y = Math.max(-1, Math.min(1, -(e.beta - b0) / 20));
+  }, { passive: true });
+}
+
+/* ---------- pengunjung menulis namanya, partikel yang menyusunnya ---------- */
+let menyusun: gsap.core.Timeline | null = null;
+function menyapa(e: Event) {
+  e.preventDefault();
+  const isian = $<HTMLInputElement>('#namamu'), n = isian.value.trim().replace(/\s+/g, ' ');
+  if (!n) { isian.focus(); return; }
+  isian.blur();
+  const baris = [tr(UI.halo)];
+  for (const k of n.split(' ')) { const a = baris[baris.length - 1]; if (baris.length > 1 && (a + k).length < 10) baris[baris.length - 1] = `${a} ${k}`; else baris.push(k); }
+  $('#balasan').textContent = `${tr(UI.halo)} ${n}!`;
+  $<HTMLAnchorElement>('[data-ke=Email]').href = `${KONTAK[0][2]}?subject=${encodeURIComponent(tr(UI.subjek) + n)}`;
+  if (!potret) return;
+  potret.tulis(baris.slice(0, 4));
+  suara.sapa();
+  menyusun?.kill();
+  S.t3 = Math.max(0.001, S.t3);
+  menyusun = gsap.timeline().to(S, { t3: 1, duration: 2.1, ease: 'power1.inOut' }).to(S, { t3: 0, duration: 2, ease: 'power1.inOut' }, '+=2.8');
+}
+
+/* ---------- kabar terakhir dari GitHub ---------- */
+let push: { repo: string; pada: number } | null = null, sudahTanya = false;
+async function tanyaGitHub() {
+  if (sudahTanya) return;
+  sudahTanya = true;
+  try {
+    const d = (await (await fetch('https://api.github.com/users/AlfaRezZ05/events/public?per_page=40')).json()) as { type: string; created_at: string; repo: { name: string } }[];
+    const p = d.filter((q) => q.type === 'PushEvent'), k = p.find((q) => !q.repo.name.endsWith('/alfarezel')) ?? p[0];
+    if (k) { push = { repo: k.repo.name.split('/')[1], pada: Date.parse(k.created_at) }; tulisPush(); }
+  } catch { /* tidak apa-apa, baris ini hanya tambahan */ }
+}
+function tulisPush() {
+  const e = document.querySelector('#push');
+  if (!e || !push) return;
+  const m = (push.pada - Date.now()) / 6e4, f = new Intl.RelativeTimeFormat(getLang(), { numeric: 'auto' });
+  const lama = m > -60 ? f.format(Math.round(m), 'minute') : m > -1440 ? f.format(Math.round(m / 60), 'hour') : f.format(Math.round(m / 1440), 'day');
+  e.textContent = `${tr(UI.terakhir)}: ${push.repo}, ${lama}`;
+  ukurTata();
+}
 
 /* ---------- ruang 3D ---------- */
 function klik(k: Klik) {
@@ -331,13 +465,13 @@ async function mulai3D() {
     r.onSorot = sorot;
     await r.mulai(malam());
     ruang = r;
-    if (picu?.isActive) r.setMalam(malam());
-    if (picu) r.setJalur(picu.progress * AKHIR, TUR);
-    r.nyala.value = tenang || (picu && picu.progress > 0) ? 1 : 0.07;
+    r.miring = miring;
+    r.nyala.value = tenang || S.awal > 0.6 ? 1 : 0.07;
+    if (S.zoom > 0) r.setMalam(malam());
+    r.jeda(true);
     akar.classList.add('siap');
     arahkan();
     if (buka) isiLembar(buka);
-    new IntersectionObserver(([e]) => r.jeda(!e.isIntersecting)).observe(wadah);
   } catch (e) {
     // tanpa WebGL halaman tetap berfungsi dengan gambar diam
     console.warn('Ruang 3D tidak tersedia:', e);
@@ -355,8 +489,8 @@ async function mulaiPotret() {
     const B = import.meta.env.BASE_URL;
     await p.muat([`${B}foto/panggung.webp`, `${B}foto/almamater.webp`, `${B}foto/koko.webp`], () => {
       const pindai = !tenang && scrollY < innerHeight;
-      Object.assign(p.s, S, { pasang: akar.classList.contains('merah') ? 1 : 0, pindai: pindai ? -0.05 : 1.2 });
-      p.diam = !!picu?.isActive;
+      Object.assign(p.s, S, { pindai: pindai ? -0.05 : 1.2 });
+      p.miring = miring;
       potret = p;
       akar.classList.add('berpotret');
       ukurTata();

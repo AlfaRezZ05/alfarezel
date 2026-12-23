@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { KARYA, TENTANG, type Id } from './content';
 import { kepala } from './gambar';
+import { buatHawa } from './hawa';
 import { buatLayar, siapkanLayar, type Layar } from './layar';
 
 const B = (x: number, y: number, z: number) => new Vector3(x, z, -y); // koordinat Blender -> three
@@ -25,9 +26,12 @@ const POSE: Record<Id, Pose> = {
   tentang: { t: B(-0.55, 0.6, 1.72), arah: B(0.1, -1, 0), muat: [1.6, 0.85] },
 };
 const FOV = 32;
+/** jam dinding, dan titik dua merah di antara jam dan menit: pintu keluar dari ruangan */
+const JAM = new Vector3(1.36, 1.97, -0.5618), TITIK = new Vector3(1.292, 1.9877, -0.5618);
 /** benda yang boleh terangkat dari meja saat jadi pusat perhatian */
 const MELAYANG = new Set(['aspects', 'oralytic', 'neon', 'medidoc', 'tunanetra', 'pohon']);
 const TEGAK = new Vector3(0, 1, 0), MENDATAR = new Vector3(1, 0, 0);
+const jepit = (v: number) => Math.min(1, Math.max(0, v));
 const halus = (v: number) => { const c = Math.min(1, Math.max(0, v)); return c * c * c * (c * (c * 6 - 15) + 10); };
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
@@ -73,6 +77,12 @@ export class Ruang {
   panel = { w: 0, h: 0 };
   /** 0 = lampu ruangan mati (layar tetap menyala) */
   nyala = { value: 1 };
+  private hawa: ReturnType<typeof buatHawa> | null = null;
+  private awal = 1; private awalK = 1; private akhirT = 0; private akhirK = 0;
+  /** kemiringan HP, -1..1. Dipakai kalau tidak ada tetikus. */
+  miring: { x: number; y: number } | null = null;
+  private get arahX() { return this.tenang ? 0 : this.ptrAda ? this.ptr.x : (this.miring?.x ?? 0); }
+  private get arahY() { return this.tenang ? 0 : this.ptrAda ? this.ptr.y : (this.miring?.y ?? 0); }
   private jalur = 0; private jalurK = 0; private urutan: Id[] = [];
   private guling = 0; private digeser = false;
   private pusat = new Map<string, Vector3>(); private asalQ = new Map<string, Quaternion>(); private naik = new Map<string, number>();
@@ -140,6 +150,7 @@ export class Ruang {
       (m.geometry as BufferGeometry).computeBoundingSphere();
     }
     this.scene.add(g.scene);
+    if (!this.tenang) { this.hawa = buatHawa(this.malam, this.nyala, new Vector3(-0.744, 1.235, -0.237), new Vector3(-0.665, 0.855, -0.02)); this.scene.add(this.hawa.g); }
     g.scene.updateMatrixWorld(true);
     for (const [nama, m] of this.node) this.asalQ.set(nama, m.quaternion.clone());
     for (const k of KARYA) {
@@ -217,6 +228,10 @@ export class Ruang {
   setFokus(id: Id | null) { this.fokus = id; }
   /** posisi kamera di sepanjang tur: 0 = seluruh ruangan, 1..n = benda, n+1 = seluruh ruangan lagi */
   setJalur(v: number, urutan: Id[]) { this.jalur = v; this.urutan = urutan; }
+  /** 0 = tepat di depan jam dinding, 1 = seluruh ruangan */
+  setAwal(v: number) { this.awal = this.tenang ? 1 : v; }
+  /** 0 = seluruh ruangan, 1 = layar penuh oleh merahnya angka jam */
+  setAkhir(v: number) { this.akhirT = this.tenang ? 0 : v; }
   private aktif(): Id | null { return this.fokus ?? this.urutan[Math.round(this.jalurK) - 1] ?? null; }
   /** sorotan dari daftar proyek di bawah */
   tandai(id: Id | null) { this.sorot = id; }
@@ -251,7 +266,7 @@ export class Ruang {
     const tegak = asp < 1.25;
     const jarak = tegak ? 2.7 / k : Math.max(1.98 / k, Math.min(3.7, 1.98 * asp) / (k * asp));
     const x = 0.12 + this.geser;
-    const px = this.tenang || !this.ptrAda ? 0 : this.ptr.x, py = this.tenang || !this.ptrAda ? 0 : this.ptr.y;
+    const px = this.arahX, py = this.arahY;
     return {
       p: new Vector3(x + px * 0.16, 1.42 + py * 0.07, -0.42 + jarak),
       t: new Vector3(x, tegak ? 1.16 : 1.21, -0.42),
@@ -266,12 +281,33 @@ export class Ruang {
     const k = 2 * Math.tan((FOV * Math.PI) / 360), asp = this.lebar / this.tinggi;
     const d = Math.max(P.muat[1] / (k * fy), P.muat[0] / (k * asp * fx)) * 1.06;
     const a = P.arah.clone().normalize();
-    if (!this.tenang && this.ptrAda) { a.x += this.ptr.x * 0.12; a.y += this.ptr.y * 0.06; }
+    a.x += this.arahX * 0.12; a.y += this.arahY * 0.06;
     return { p: P.t.clone().addScaledVector(a.normalize(), d), t: P.t, ox: w / 2, oy: h / 2 };
+  }
+  private mundur(v: number) {
+    const H = this.pose(null, 0, 0), asp = this.lebar / this.tinggi, k = 2 * Math.tan((FOV * Math.PI) / 360);
+    const mula = JAM.clone(); mula.z += Math.max(0.52 / (k * asp), 0.24 / k);
+    // menjauh dengan laju yang terasa tetap di mata, bukan tetap dalam meter
+    const e = halus(v), g = (Math.exp(e * 2.1) - 1) / (Math.exp(2.1) - 1), q = 1 - (1 - g) ** 1.5;
+    this.guling = Math.sin(e * Math.PI) * -0.05;
+    return { p: mula.lerp(H.p, g), t: JAM.clone().lerp(H.t, q), ox: 0, oy: H.oy * g };
+  }
+  private menyelam(v: number) {
+    const H = this.pose(null, 0, 0), asp = this.lebar / this.tinggi, k = 2 * Math.tan((FOV * Math.PI) / 360);
+    const arah = H.p.clone().sub(H.t), d0 = arah.length(), d1 = 0.006 / (k * Math.max(1, asp));
+    // tiga babak: mendekat ke jam, menahan napas di depannya, lalu jatuh ke titik merahnya
+    const dekat = Math.max(0.66 / (k * asp), 0.42 / k), a = halus(v / 0.36), b = jepit((v - 0.36) / 0.26), c = jepit((v - 0.62) / 0.38);
+    const jarak = v < 0.36 ? d0 * (dekat / d0) ** a : v < 0.62 ? dekat * (1 - 0.16 * b) : dekat * 0.84 * (d1 / (dekat * 0.84)) ** (c * c * (1.6 - 0.6 * c));
+    const t = H.t.clone().lerp(JAM, a).lerp(TITIK, halus(c / 0.5));
+    arah.normalize().lerp(new Vector3(0, 0, 1), a).normalize();
+    this.guling = Math.sin(a * Math.PI) * 0.06 + c * c * 0.5;
+    return { p: t.clone().addScaledVector(arah, jarak), t, ox: 0, oy: H.oy * (1 - a) };
   }
   private sasaran() {
     this.guling = 0;
     if (this.fokus) return this.pose(this.fokus, this.panel.w, this.panel.h);
+    if (this.akhirK > 0.0004) return this.menyelam(this.akhirK);
+    if (this.awalK < 0.9996) return this.mundur(this.awalK);
     const i = Math.floor(this.jalurK), u = this.tenang ? Math.round(this.jalurK - i) : halus((this.jalurK - i - 0.22) / 0.56);
     const w = 0, h = this.panel.h;
     const A = this.pose(this.urutan[i - 1] ?? null, w, h);
@@ -286,13 +322,16 @@ export class Ruang {
   private bingkai(dt: number) {
     if (dt) this.geser += (this.geserTuju - this.geser) * (1 - Math.exp(-dt * (this.digeser ? 9 : 1.9)));
     this.jalurK += (this.jalur - this.jalurK) * (dt && !this.tenang ? 1 - Math.exp(-dt * 6) : 1);
-    const s = this.sasaran();
-    const k = !dt || this.tenang ? 1 : 1 - Math.exp(-dt * (this.fokus ? 3.6 : this.jalurK > 0.02 ? 9 : 4));
+    const ikut = dt && !this.tenang ? 1 - Math.exp(-dt * 11) : 1;
+    this.awalK += (this.awal - this.awalK) * ikut; this.akhirK += (this.akhirT - this.akhirK) * ikut;
+    const s = this.sasaran(), tepat = !this.fokus && (this.awalK < 0.9996 || this.akhirK > 0.0004);
+    const k = !dt || this.tenang || tepat ? 1 : 1 - Math.exp(-dt * (this.fokus ? 3.6 : this.jalurK > 0.02 ? 9 : 4));
     this.pos.lerp(s.p, k); this.tuju.lerp(s.t, k);
     this.off.x += (s.ox - this.off.x) * k; this.off.y += (s.oy - this.off.y) * k;
     this.cam.position.copy(this.pos);
     this.cam.lookAt(this.tuju);
     this.cam.rotateZ(this.guling);
+    this.cam.near = Math.min(0.05, this.pos.distanceTo(this.tuju) * 0.4);
     if (Math.abs(this.off.x) + Math.abs(this.off.y) > 0.5) this.cam.setViewOffset(this.lebar, this.tinggi, this.off.x, this.off.y, this.lebar, this.tinggi);
     else this.cam.clearViewOffset();
     this.cam.updateProjectionMatrix();
@@ -305,7 +344,7 @@ export class Ruang {
     const lembut = (v: number) => 1 - Math.exp(-dt * v);
     this.malam.value += (this.malamTuju * (this.aktif() === 'morgue' ? 0.72 : 1) - this.malam.value) * lembut(5);
     // di HP ruangan lebih lebar dari layar: kamera menyapu pelan sampai pengunjung menggesernya sendiri
-    if (this.batas > 0 && !this.digeser && !this.tenang && !this.fokus && this.jalurK < 0.4) this.geserTuju = -Math.cos(this.waktu * 0.32) * this.batas * 0.8;
+    if (this.batas > 0 && !this.digeser && !this.tenang && !this.fokus && this.jalurK < 0.4 && this.akhirK < 0.01) this.geserTuju = -Math.cos(this.waktu * 0.32) * this.batas * 0.8;
     this.bingkai(dt);
 
     for (const n in this.layar) this.layar[n].langkah?.(this.waktu, dt, this.aktif() === 'neon' && n === 'screen_console');
@@ -343,7 +382,7 @@ export class Ruang {
         m.position.set(d.x, d.y, d.z + this.laciK * 0.34);
       } else if (nk > 0.001) {
         // seluruh bagian benda berputar mengelilingi pusat yang sama
-        const c = this.pusat.get(id!)!, gy = nk * (Math.sin(this.waktu * 0.9) * 0.13 + (this.ptrAda ? this.ptr.x * 0.28 : 0)), gx = nk * (Math.cos(this.waktu * 0.7) * 0.05 - (this.ptrAda ? this.ptr.y * 0.12 : 0));
+        const c = this.pusat.get(id!)!, gy = nk * (Math.sin(this.waktu * 0.9) * 0.13 + this.arahX * 0.28), gx = nk * (Math.cos(this.waktu * 0.7) * 0.05 - this.arahY * 0.12);
         const q = new Quaternion().setFromAxisAngle(TEGAK, gy).multiply(new Quaternion().setFromAxisAngle(MENDATAR, gx));
         m.position.copy(d).sub(c).applyQuaternion(q).add(c);
         m.position.y += y + nk * (0.013 + Math.sin(this.waktu * 1.5) * 0.004);
@@ -368,6 +407,7 @@ export class Ruang {
     }
     const sp = this.node.get('speaker_cone');
     if (sp && this.bicara > 0) sp.position.z += Math.sin(this.waktu * 90) * 0.0022;
+    this.hawa?.langkah(this.waktu, this.r.getPixelRatio());
     this.r.render(this.scene, this.cam);
   }
 
