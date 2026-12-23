@@ -34,6 +34,9 @@ sil = nd.binary_fill_holes(nd.binary_closing(nd.binary_opening(kecil, iterations
 lab, n = nd.label(sil); sil = lab == 1 + np.argmax(nd.sum(sil, lab, range(1, n + 1)))
 sil = nd.zoom(nd.gaussian_filter(sil.astype(np.float32), 1.2), (g.shape[0] / sil.shape[0], g.shape[1] / sil.shape[1]), order=1) > 0.5
 siluet = jiplak(sil, 200)
+# rambut belakang tidak terlihat di foto karena sehitam latarnya; lengkungnya diteruskan dari bagian yang terlihat
+RAMBUT = 'M272 470C268 420 280 375 300 350C340 318 390 304 440 288C490 276 540 270 574 272C612 284 662 316 692 345C716 374 733 420 736 470C738 528 724 572 702 612L640 650L420 570L318 508Z'
+TEPI = '<g fill="none" stroke-linecap="round"><path d="M640 306C682 332 716 372 730 430C742 490 732 546 708 592" stroke="#8a1822" stroke-width="7"/><path d="M664 330C694 354 712 390 719 432C724 470 720 506 710 540" stroke="#d32f22" stroke-width="3" stroke-opacity=".7"/></g>'
 lapis = [jiplak(g > t, b) for t, b in zip(TINGKAT, [60, 40, 26, 20, 16, 14, 12])]
 # (kiri, kanan): cahaya sian dari sisi radio, merah dari belakang
 WARNA = [('#071a2e', '#1c0713'), ('#0a3557', '#4a0c1c'), ('#0b6a8c', '#8a1822'), ('#12a7bd', '#d32f22'), ('#6fe3dc', '#ff5a34'), ('#d6fff2', '#ffb27a'), ('#ffffff', '#fff0c9')]
@@ -56,6 +59,6 @@ alat = '''<defs><linearGradient id="k" x1="0" x2="1"><stop offset="0" stop-color
 <path d="M262 1800L306 1797M258 1826L302 1823M255 1852L284 1850" stroke="#e8ff3a" stroke-width="7"/>
 </g>
 <circle cx="248" cy="756" r="13" fill="#ff4326"/><rect x="246" y="1046" width="78" height="26" fill="#e8ff3a"/><rect x="246" y="1080" width="46" height="9" fill="#46e6e0"/>'''
-(K / 'siber.svg').write_text(f'{KEPALA}<defs>{grad}</defs><path fill="#020509" d="{siluet}"/>{badan}</svg>', encoding='utf8')
+(K / 'siber.svg').write_text(f'{KEPALA}<defs>{grad}</defs><path fill="#020509" d="{siluet}{RAMBUT}"/>{badan}{TEPI}</svg>', encoding='utf8')
 (K / 'siber-alat.svg').write_text(f'{KEPALA}{alat}</svg>', encoding='utf8')
 print([round(len(d) / 1024) for d in lapis], round((K / 'siber.svg').stat().st_size / 1024), 'KB')
