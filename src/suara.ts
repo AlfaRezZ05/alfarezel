@@ -2,7 +2,7 @@
 export class Suara {
   private c: AudioContext | null = null;
   private keluar!: GainNode; private derau!: AudioBuffer;
-  private ruang!: GainNode; private angin!: GainNode; private saring!: BiquadFilterNode;
+  private ruang!: GainNode; private angin!: GainNode; private saring!: BiquadFilterNode; private hujan!: GainNode; private dengung!: GainNode;
   private detik = -1;
   nyala = false;
 
@@ -20,6 +20,9 @@ export class Suara {
     };
     this.ruang = alir('lowpass', 190, 0.4).g; // dengung kipas
     const a = alir('bandpass', 700, 0.7); this.angin = a.g; this.saring = a.b;
+    this.hujan = alir('highpass', 2400, 0.3).g;
+    const o = c.createOscillator(), f = c.createBiquadFilter(); this.dengung = c.createGain(); this.dengung.gain.value = 0;
+    o.type = 'sawtooth'; o.frequency.value = 50; f.type = 'lowpass'; f.frequency.value = 210; o.connect(f).connect(this.dengung).connect(this.keluar); o.start(); // dengung papan neon
   }
   ubah(b: boolean) {
     if (b && !this.c) this.siapkan();
@@ -46,13 +49,15 @@ export class Suara {
   /** radio komunikasi: kresek, lalu nada pendek */
   radio() { this.letup(1700, 1.2, 0.16, 0.6); this.nada(1150, 1150, 0.09, 0.07, 0.17); }
   lampu() { this.letup(3200, 2, 0.03, 0.5); this.letup(1800, 2, 0.04, 0.4, 0.07); }
+  detak() { this.letup(3600, 5, 0.018, 0.35); }
   pindah() { this.nada(130, 52, 0.16, 0.32); }
   sapa() { [523, 659, 784].forEach((f, i) => this.nada(f, f, 0.5, 0.07, i * 0.09)); }
   /** dipanggil tiap bingkai: seberapa di dalam ruangan, seberapa cepat partikel bergerak, seberapa dekat dengan jam */
-  langkah(ruang: number, laju: number, dekatJam: number) {
+  langkah(ruang: number, laju: number, dekatJam: number, kota: number) {
     if (!this.nyala || !this.c) return;
     const t = this.c.currentTime;
     this.ruang.gain.setTargetAtTime(ruang * 0.5, t, 0.3);
+    this.hujan.gain.setTargetAtTime(kota * 0.07, t, 0.4); this.dengung.gain.setTargetAtTime(kota * 0.05, t, 0.4);
     this.angin.gain.setTargetAtTime(Math.min(0.2, laju * 0.12), t, 0.09);
     this.saring.frequency.setTargetAtTime(420 + Math.min(1, laju) * 1900, t, 0.12);
     const s = new Date().getSeconds();

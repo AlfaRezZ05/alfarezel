@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { KARYA, TENTANG, type Id } from './content';
 import { kepala } from './gambar';
 import { buatHawa } from './hawa';
-import { buatLayar, siapkanLayar, type Layar } from './layar';
+import { buatLayar, lompat, siapkanLayar, type Layar } from './layar';
 
 const B = (x: number, y: number, z: number) => new Vector3(x, z, -y); // koordinat Blender -> three
 
@@ -231,7 +231,7 @@ export class Ruang {
   /** 0 = tepat di depan jam dinding, 1 = seluruh ruangan */
   setAwal(v: number) { this.awal = this.tenang ? 1 : v; }
   /** 0 = seluruh ruangan, 1 = layar penuh oleh merahnya angka jam */
-  setAkhir(v: number) { this.akhirT = this.tenang ? 0 : v; }
+  setAkhir(v: number) { this.akhirT = this.tenang ? 0 : v; lompat.detik = v > 0.6 ? ((v - 0.6) / 0.4) ** 3 * 9e5 : 0; }
   private aktif(): Id | null { return this.fokus ?? this.urutan[Math.round(this.jalurK) - 1] ?? null; }
   /** sorotan dari daftar proyek di bawah */
   tandai(id: Id | null) { this.sorot = id; }

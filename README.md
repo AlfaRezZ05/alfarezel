@@ -21,6 +21,7 @@ Setiap push ke `main` otomatis diterbitkan oleh Vercel ke alamat di atas. Push k
 - Teks, tautan, dan proyek (bahasa Inggris): `src/content.ts`
 - Foto: ganti berkas di `foto/`, lalu jalankan `python foto/siapkan.py` (perlu numpy, pillow, scipy)
 - Urutan gerak saat digulir: `BABAK`, `pantau()`, dan `gerakkan()` di `src/main.ts`; foto partikel dan kaca jam: `src/potret.ts`
+- Kota siber (gedung, papan nama, papan LED): `src/kota.ts`; potret vektornya dibuat oleh `foto/vektor.py` (perlu potracer)
 - Uap, debu, dan cahaya lampu: `src/hawa.ts`; suara: `src/suara.ts` (dibuat browser, tanpa berkas audio)
 - Mini interaktif: `src/minis/`
 - Isi layar benda 3D: `src/layar.ts`

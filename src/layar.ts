@@ -25,6 +25,9 @@ export async function siapkanLayar() {
   for (const a of [['BGL'] as Parameters<typeof otak>, ...IRISAN]) { otak(...a); await new Promise((r) => setTimeout(r, 16)); }
 }
 
+/** Berapa detik jam dinding melompat ke depan. Dipakai saat kamera menyelam ke jamnya. */
+export const lompat = { detik: 0 };
+
 export function buatLayar(tenang: boolean): Record<string, Layar> {
   const out: Record<string, Layar> = {};
 
@@ -91,7 +94,7 @@ export function buatLayar(tenang: boolean): Record<string, Layar> {
   {
     const W = 768, H = 250;
     const lukis = (c: CanvasRenderingContext2D) => {
-      const d = new Date();
+      const d = new Date(Date.now() + lompat.detik * 1000);
       const s = [d.getHours(), d.getMinutes(), d.getSeconds()].map((v) => String(v).padStart(2, '0'));
       c.fillStyle = '#120908'; c.fillRect(0, 0, W, H);
       let x = 42;
@@ -102,7 +105,7 @@ export function buatLayar(tenang: boolean): Record<string, Layar> {
     };
     const { l, ctx } = buat(W, H, lukis);
     let last = -1;
-    l.langkah = () => { const s = new Date().getSeconds(); if (s !== last) { last = s; lukis(ctx); l.tekstur.needsUpdate = true; } };
+    l.langkah = () => { const s = Math.floor(Date.now() / 1000 + lompat.detik); if (s !== last) { last = s; lukis(ctx); l.tekstur.needsUpdate = true; } };
     out.screen_clock = l;
   }
 

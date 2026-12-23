@@ -55,7 +55,7 @@ a { color: inherit; }
 /* ---------- menu ---------- */
 #atas { position: fixed; inset: 0 0 auto; z-index: 6; display: flex; justify-content: space-between; padding: 1.25rem var(--tepi); color: #fff; mix-blend-mode: difference; pointer-events: none; font: 640 1rem/1.3 var(--judul); }
 #atas > * { pointer-events: auto; }
-[data-adegan='proyek'] #atas { mix-blend-mode: normal; }
+[data-adegan='proyek'] #atas, [data-adegan='kota'] #atas { mix-blend-mode: normal; }
 [data-adegan='kontak'] #atas { mix-blend-mode: normal; color: #0c0c0e; }
 #menu { display: flex; gap: clamp(1.1rem, 2.4vw, 2.3rem); }
 #menu a { display: block; overflow: hidden; position: relative; text-decoration: none; }
@@ -194,7 +194,32 @@ html:not(.tampil) #nama i { visibility: hidden; }
 #tanda span:first-child { color: var(--redup); }
 #tanda span:last-child { color: inherit; }
 
-/* ---------- 4. kontak ---------- */
+/* ---------- 4. kota siber ---------- */
+#kota { position: relative; z-index: 4; margin-top: -100svh; pointer-events: none; }
+#kota .lekat { visibility: hidden; background: var(--merah-nyala); color: #fff; }
+#kota-kanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.kota-diam { position: absolute; right: 6vw; top: 8%; height: 130%; width: auto; opacity: 0; }
+.tanpa-kota { background: #050a11 !important; }
+.tanpa-kota .kota-diam { opacity: 1; }
+#tahun { position: absolute; left: 50%; top: 50%; translate: -50% -58%; width: min(74vw, 120svh); height: auto; }
+#merah-kota { position: absolute; inset: 0; background: var(--merah-nyala); opacity: 0; }
+.kal { position: absolute; left: var(--tepi); bottom: calc(var(--tepi) * 1.5 + var(--lebih)); max-width: min(15em, calc(100% - 2 * var(--tepi))); font: 820 clamp(2rem, 4.9vw, 5.6rem) / .98 var(--judul); font-variation-settings: 'wdth' 118; letter-spacing: -.03em; text-wrap: balance; opacity: 0; transition: opacity .25s; text-shadow: .035em 0 0 rgb(255 67 38 / .85), -.035em 0 0 rgb(70 240 234 / .85), 0 0 .6em rgb(0 0 0 / .55); }
+#kal-maju { color: #0c0c0e; text-shadow: none; }
+.kal.ada { opacity: 1; animation: retak .55s steps(1) both; }
+@keyframes retak {
+  0% { clip-path: inset(0 100% 0 0); transform: translateX(-3%); }
+  12% { clip-path: inset(62% 0 8% 0); transform: translateX(4%); }
+  24% { clip-path: inset(10% 0 55% 0); transform: translateX(-3%) skewX(-8deg); }
+  36% { clip-path: inset(0 30% 0 0); transform: translateX(1.5%); }
+  48% { clip-path: inset(38% 0 22% 0); transform: translateX(-1%); }
+  62% { clip-path: inset(0); transform: translateX(.6%) skewX(3deg); }
+  75%, 100% { clip-path: inset(-20%); transform: none; }
+}
+#kota-judul { max-width: 46vw; }
+#kota-judul strong { display: block; font: 880 clamp(3rem, 8.4vw, 10rem) / .86 var(--judul); font-variation-settings: 'wdth' 112; letter-spacing: -.045em; }
+#kota-judul span { display: block; margin-top: 1.2rem; font: 600 clamp(1.1rem, 1.6vw, 1.7rem) / 1.3 var(--judul); letter-spacing: -.01em; text-shadow: 0 0 .8em #000; }
+
+/* ---------- 5. kontak ---------- */
 #kontak { margin-top: -100svh; height: 230svh; display: grid; grid-template-columns: minmax(0, 1fr); }
 #kontak .lekat { grid-area: 1 / 1; }
 #kontak .belakang { z-index: 1; }
@@ -376,6 +401,10 @@ textarea::placeholder { color: #61776f; }
   .lanjut { margin-inline: -1.1rem; padding-inline: 1.1rem; padding-bottom: calc(1.1rem + env(safe-area-inset-bottom)); }
   .skor-angka { font-size: 4.4rem; }
   .temuan li { flex-wrap: wrap; gap: .5rem; }
+  .kota-diam { right: auto; left: 50%; translate: -50%; top: 10%; height: 78%; }
+  .kal { font-size: clamp(1.8rem, 8.6vw, 3rem); bottom: calc(2rem + var(--lebih)); }
+  #kota-judul { max-width: calc(100% - 2 * var(--tepi)); }
+  #kota-judul strong { font-size: min(17vw, 11svh); }
 }
 @media (max-width: 400px) { .dua { gap: .9rem; } .skor-ket { font-size: .88rem; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; } }

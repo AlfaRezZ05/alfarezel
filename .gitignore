@@ -9,3 +9,4 @@ __pycache__
 # foto asli tidak dipublikasikan, hanya versi web di public/foto
 foto/*
 !foto/siapkan.py
+!foto/vektor.py

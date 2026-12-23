@@ -11,6 +11,8 @@ import { Garis, GERAK } from './garis';
 import { MINI } from './minis';
 import { Nama } from './nama';
 import type { Potret } from './potret';
+import { digit } from './gambar';
+import type { Kota } from './kota';
 import type { Klik, Ruang } from './ruang';
 import { Suara } from './suara';
 
@@ -28,6 +30,7 @@ const karya = (id: Id) => KARYA.find((k) => k.id === id)!;
 
 let ruang: Ruang | null = null;
 let potret: Potret | null = null;
+let kota: Kota | null = null;
 let buka: Id | null = null;
 let bersih: (() => void) | void;
 let asal: HTMLElement | null = null;
@@ -45,6 +48,7 @@ gsap.ticker.add((t) => {
   geserSabuk(dt);
   potret?.gambar(t, dt);
   bukaKaca();
+  gambarKota(t);
   gambarGerak(t);
 });
 gsap.ticker.lagSmoothing(0);
@@ -66,6 +70,11 @@ function teks() {
   [['#pembuka', UI.fotoPanggung], ['#tentang', UI.fotoPembuka], ['#kontak', UI.fotoKontak]].forEach(([q, x]) => { $<HTMLImageElement>(`${q} .statis`).alt = x as string; });
   tombolSuara();
   $('#jam-pertama').textContent = UI.jamPertama;
+  $('#kal-maju').textContent = UI.maju;
+  $('#kal-hujan').textContent = UI.hujan(MASA_DEPAN - SEKARANG);
+  $('#kal-rumah-sakit').textContent = UI.rumahSakit;
+  $('#kota-judul').replaceChildren(h('strong', { 'data-teks': UI.siber[0] }, UI.siber[0]), h('span', {}, UI.siber[1]));
+  $<HTMLImageElement>('.kota-diam').alt = UI.fotoSiber;
   $('#sabuk').replaceChildren(h('div', {}, ...Array.from({ length: 4 }, () => h('span', {}, UI.sabuk))));
   $('#tentang-judul').textContent = UI.tentang;
   $('#cerita').replaceChildren(...TENTANG.isi.map((p) => h('p', {}, p)));
@@ -110,7 +119,7 @@ function geserSabuk(dt: number) {
 }
 
 /* ---------- semua gerak yang terikat gulir ---------- */
-const S = { t1: 0, t2: 0, t3: 0, geserB: 0, perbesar: 1, bentuk: 0, muncul: 0, zoom: 0, awal: 0, akhir: 0 };
+const S = { t1: 0, t2: 0, t3: 0, geserB: 0, perbesar: 1, bentuk: 0, muncul: 0, zoom: 0, awal: 0, akhir: 0, kota: 0 };
 const garis = new Garis($('#garis'));
 const ukur = $('#ukur');
 function gambarGerak(t: number) {
@@ -138,28 +147,34 @@ const proyek = $('#proyek'), kaca = $('#proyek .lekat'), merah = $('#merah');
 proyek.style.height = `${(JUMLAH + 1) * 100}svh`;
 proyek.style.marginTop = `${-(BABAK.masuk + 1) * 100}svh`;
 $('#tentang').style.height = `${(4.2 + BABAK.masuk + 1) * 100}svh`;
-const Y = { proyek: 1e9, mundur: 1e9, tur: 1e9, turPanjang: 1, keluar: 1e9, habis: 1e9, tentang: 1e9, layar: 1 };
+/* sesudah ruangan: kota di masa depan */
+const PANJANG_KOTA = 10;
+const rumahKota = $('#kota'), kacaKota = $('#kota .lekat'), merahKota = $('#merah-kota');
+rumahKota.style.height = `${(PANJANG_KOTA + 1) * 100}svh`;
+const Y = { kota: 1e9, kotaHabis: 1e9, proyek: 1e9, mundur: 1e9, tur: 1e9, turPanjang: 1, keluar: 1e9, habis: 1e9, tentang: 1e9, layar: 1 };
 function ukurPosisi() {
   const v = proyek.offsetHeight / (JUMLAH + 1), p = proyek.offsetTop;
   Y.layar = v; Y.tentang = $('#tentang').offsetTop; Y.proyek = p; Y.mundur = p + BABAK.masuk * v; Y.tur = Y.mundur + BABAK.mundur * v; Y.turPanjang = BABAK.tur * v;
   Y.keluar = Y.tur + Y.turPanjang + BABAK.tahan * v;
   Y.habis = p + proyek.offsetHeight - kaca.offsetHeight; // titik ruangan berhenti menempel
+  Y.kota = rumahKota.offsetTop; Y.kotaHabis = Y.kota + rumahKota.offsetHeight - kacaKota.offsetHeight;
 }
 const jepit = (v: number) => Math.min(1, Math.max(0, v));
 const turKini = () => jepit((scrollY - Y.tur) / Y.turPanjang);
 let hidup = false, lampuNyala: boolean | null = null;
-const dulu = { t1: 0, t2: 0, t3: 0, zoom: 0, akhir: 0 };
+const dulu = { kota: 0, t1: 0, t2: 0, t3: 0, zoom: 0, akhir: 0 };
 function pantau(dt: number) {
   const y = scrollY, ikut = tenang || !dt ? 1 : 1 - Math.exp(-dt * 8.5);
-  const dekati = (k: 'zoom' | 'awal' | 'akhir', v: number) => { S[k] += (v - S[k]) * ikut; if (Math.abs(v - S[k]) < 0.0006) S[k] = v; };
+  const dekati = (k: 'zoom' | 'awal' | 'akhir' | 'kota', v: number) => { S[k] += (v - S[k]) * ikut; if (Math.abs(v - S[k]) < 0.0006) S[k] = v; };
   dekati('zoom', jepit((y - Y.proyek) / (Y.mundur - Y.proyek)));
   dekati('awal', jepit((y - Y.mundur) / (Y.tur - Y.mundur)));
   dekati('akhir', jepit((y - Y.keluar) / (Y.habis - Y.keluar)));
+  dekati('kota', jepit((y - Y.kota) / (Y.kotaHabis - Y.kota)));
   const tp = turKini(), diDalam = S.zoom > 0.0005 && S.akhir < 0.998;
 
   if (potret) {
     Object.assign(potret.s, { zoom: S.zoom, t3: S.t3 });
-    potret.diam = S.zoom >= 0.9995 && S.akhir < 0.9;
+    potret.diam = S.zoom >= 0.9995 && S.kota < 0.985;
     potret.s.pasang = y > Y.tur + Y.layar * 2 ? (S.t3 > 0 ? 2 : 1) : 0;
   }
   const jauh = y > Y.tur + Y.layar * 2;
@@ -178,15 +193,52 @@ function pantau(dt: number) {
 
   const n = S.zoom < 1 || (S.awal < 0.74 && !buka) ? -1 : S.akhir > 0.02 ? -2 : Math.round(tp * AKHIR);
   gantiLangkah(n);
-  const a = S.akhir >= 0.998 ? 'kontak' : S.zoom > 0.55 ? 'proyek' : y > Y.tentang - Y.layar * 0.6 ? 'tentang' : 'pembuka';
+  const a = S.kota >= 0.9985 ? 'kontak' : S.akhir >= 0.998 ? 'kota' : S.zoom > 0.55 ? 'proyek' : y > Y.tentang - Y.layar * 0.6 ? 'tentang' : 'pembuka';
   if (akar.dataset.adegan !== a) akar.dataset.adegan = a;
 
   if (suara.nyala && dt) {
-    const laju = (Math.abs(S.t1 - dulu.t1) + Math.abs(S.t2 - dulu.t2) + Math.abs(S.t3 - dulu.t3) + Math.abs(S.zoom - dulu.zoom) * 1.3 + Math.abs(S.akhir - dulu.akhir) * 1.3) / dt;
-    suara.langkah(S.zoom * (1 - S.akhir), laju, Math.max(S.zoom * (1 - S.awal), Math.sin(S.akhir * Math.PI)) * 0.8);
+    const laju = (Math.abs(S.t1 - dulu.t1) + Math.abs(S.t2 - dulu.t2) + Math.abs(S.t3 - dulu.t3) + Math.abs(S.zoom - dulu.zoom) * 1.3 + Math.abs(S.akhir - dulu.akhir) * 1.3 + Math.abs(S.kota - dulu.kota) * 4) / dt;
+    suara.langkah(S.zoom * (1 - S.akhir), laju, Math.max(S.zoom * (1 - S.awal), Math.sin(S.akhir * Math.PI)) * 0.8, jepit((S.kota - 0.12) * 8) * jepit((0.99 - S.kota) * 12));
   }
-  dulu.t1 = S.t1; dulu.t2 = S.t2; dulu.t3 = S.t3; dulu.zoom = S.zoom; dulu.akhir = S.akhir;
+  dulu.kota = S.kota; dulu.t1 = S.t1; dulu.t2 = S.t2; dulu.t3 = S.t3; dulu.zoom = S.zoom; dulu.akhir = S.akhir;
 }
+/* ---------- kota di masa depan ---------- */
+const SEKARANG = new Date().getFullYear(), MASA_DEPAN = 2099;
+const kalimat: [HTMLElement, number, number][] = [[$('#kal-maju'), 0.004, 0.115], [$('#kal-hujan'), 0.27, 0.405], [$('#kal-rumah-sakit'), 0.44, 0.585], [$('#kota-judul'), 0.735, 0.875]];
+const papanTahun = $<HTMLCanvasElement>('#tahun'), ctxTahun = papanTahun.getContext('2d')!;
+let tahunLalu = -1, mulaiKotaSudah = false;
+async function mulaiKota() {
+  if (mulaiKotaSudah) return;
+  mulaiKotaSudah = true;
+  try {
+    const { Kota } = await import('./kota');
+    const k = new Kota($<HTMLCanvasElement>('#kota-kanvas'), kacaKota, tenang), B = import.meta.env.BASE_URL;
+    k.miring = miring;
+    await k.mulai([`${B}foto/siber.svg`, `${B}foto/siber-alat.svg`]);
+    kota = k;
+    akar.classList.add('berkota');
+  } catch (e) { console.warn('Kota 3D tidak tersedia:', e); }
+}
+function gambarKota(t: number) {
+  if (scrollY > Y.tur + Y.turPanjang * 0.3) void mulaiKota();
+  const p = S.kota, tampak = S.akhir >= 0.998 && p < 0.9985;
+  kacaKota.style.visibility = tampak ? 'visible' : 'hidden';
+  if (!tampak) return;
+  if (kota) { kota.setKemajuan(p); kota.gambar(t); }
+  kacaKota.classList.toggle('tanpa-kota', !kota && p > 0.13);
+  merahKota.style.opacity = String(jepit((p - (tenang || !kota ? 0.93 : 0.978)) / (tenang || !kota ? 0.05 : 0.014)));
+  for (const [e, a, b] of kalimat) e.classList.toggle('ada', p >= a && p < b);
+  // tahun berputar maju di atas merah
+  const m = jepit((p - 0.012) / 0.125), th = Math.round(SEKARANG + (MASA_DEPAN - SEKARANG) * m * m * (3 - 2 * m));
+  papanTahun.style.opacity = String(jepit((0.165 - p) / 0.03));
+  if (th !== tahunLalu) {
+    tahunLalu = th;
+    ctxTahun.clearRect(0, 0, 640, 250);
+    [...String(th)].forEach((c, i) => digit(ctxTahun, c, 24 + i * 156, 14, 124, 222, '#0c0c0e', 'rgba(12,12,14,.07)'));
+    if (m > 0 && m < 1) suara.detak();
+  }
+}
+
 /** Ruangan hanya terlihat lewat kaca jam tangan. Bentuk lubangnya dihitung dari foto, jadi keduanya selalu menempel. */
 let bentukKaca = '';
 function bukaKaca() {
