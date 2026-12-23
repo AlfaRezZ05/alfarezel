@@ -12,6 +12,10 @@ npm run dev
 npm run build
 ```
 
+## Menerbitkan
+
+Setiap push ke `main` otomatis diterbitkan oleh Vercel ke alamat di atas. Push ke cabang lain hanya membuat pratinjau.
+
 ## Mengubah isi
 
 - Teks, tautan, dan proyek: `src/content.ts` (Indonesia dan Inggris berdampingan)
