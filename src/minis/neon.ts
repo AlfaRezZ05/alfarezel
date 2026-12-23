@@ -1,5 +1,4 @@
 import type { Mini } from '.';
-import { tr } from '../content';
 import { h } from '../dom';
 import { Gim, GIM_H, GIM_W } from '../gim';
 
@@ -17,7 +16,7 @@ export const neon: Mini = (w) => {
   const tekan = new Set<string>();
   const mulai = () => { g.ulang(); main = true; tirai.hidden = true; c.focus({ preventScroll: true }); };
   tombol.onclick = mulai;
-  tombol.textContent = tr({ id: 'Mulai main', en: 'Start game' });
+  tombol.textContent = 'Start game';
 
   const KUNCI: Record<string, [number, number]> = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
   const arah = () => {
@@ -50,13 +49,13 @@ export const neon: Mini = (w) => {
     const dt = (t - (last || t)) / 1000; last = t;
     if (main) g.langkah(dt);
     g.gambar(ctx, c.width, c.height);
-    skor.textContent = `${tr({ id: 'Skor', en: 'Score' })} ${g.skor}${g.combo > 1 ? ` ×${g.combo}` : ''}`;
-    nyawa.textContent = `${tr({ id: 'Nyawa', en: 'Lives' })} ${Math.max(0, g.nyawa)}`;
-    rekor.textContent = `${tr({ id: 'Rekor', en: 'Best' })} ${best}`;
+    skor.textContent = `${'Score'} ${g.skor}${g.combo > 1 ? ` ×${g.combo}` : ''}`;
+    nyawa.textContent = `${'Lives'} ${Math.max(0, g.nyawa)}`;
+    rekor.textContent = `${'Best'} ${best}`;
     if (main && g.mati) {
       main = false;
       if (g.skor > best) { best = g.skor; try { localStorage.setItem('neon', String(best)); } catch { /* abaikan */ } }
-      tombol.textContent = tr({ id: `Skor ${g.skor}. Main lagi`, en: `Score ${g.skor}. Play again` });
+      tombol.textContent = `Score ${g.skor}. Play again`;
       setTimeout(() => { tirai.hidden = false; tombol.focus({ preventScroll: true }); }, 500);
     }
   };
@@ -66,8 +65,8 @@ export const neon: Mini = (w) => {
     h('div', { class: 'papan' }, skor, nyawa, rekor),
     h('div', { class: 'gim' }, c, tirai),
     h('p', { class: 'kecil' }, kasar
-      ? tr({ id: 'Geser jari untuk bergerak. Tembakan otomatis ke musuh terdekat.', en: 'Drag to move. Shots go to the nearest enemy automatically.' })
-      : tr({ id: 'WASD atau panah untuk bergerak, mouse untuk membidik, spasi atau klik untuk melesat.', en: 'WASD or arrows to move, mouse to aim, space or click to dash.' })),
+      ? 'Drag to move. Shots go to the nearest enemy automatically.'
+      : 'WASD or arrows to move, mouse to aim, space or click to dash.'),
   );
   return () => cancelAnimationFrame(raf);
 };

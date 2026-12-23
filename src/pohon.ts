@@ -1,4 +1,3 @@
-import type { T } from './content';
 /** Pohon ID3 persis seperti hasil program di repo tugas_decision_tree. */
 export interface Simpul { id: string; x: number; y: number; tanya?: 'hipertensi' | 'umur' | 'diabetes'; hasil?: boolean; n: string; cabang?: [string, string][] }
 export const SIMPUL: Simpul[] = [
@@ -15,11 +14,11 @@ export const SIMPUL: Simpul[] = [
   { id: 'N10', x: 61, y: 91, hasil: true, n: '2' },
   { id: 'N11', x: 82, y: 91, hasil: true, n: '4' },
 ];
-export const NAMA: Record<string, T> = {
-  hipertensi: { id: 'Hipertensi', en: 'Hypertension' }, umur: { id: 'Umur', en: 'Age' }, diabetes: { id: 'Diabetes', en: 'Diabetes' },
-  ya: { id: 'Ya', en: 'Yes' }, tidak: { id: 'Tidak', en: 'No' },
-  muda: { id: 'Muda', en: 'Young' }, dewasa: { id: 'Dewasa', en: 'Adult' }, tua: { id: 'Tua', en: 'Old' },
-  positif: { id: 'Positif', en: 'Positive' }, negatif: { id: 'Negatif', en: 'Negative' },
+export const NAMA: Record<string, string> = {
+  hipertensi: 'Hypertension', umur: 'Age', diabetes: 'Diabetes',
+  ya: 'Yes', tidak: 'No',
+  muda: 'Young', dewasa: 'Adult', tua: 'Old',
+  positif: 'Positive', negatif: 'Negative',
 };
 export function telusur(j: Record<string, string>): { jalur: string[]; hasil: boolean | null } {
   const jalur: string[] = [];

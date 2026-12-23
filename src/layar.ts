@@ -137,9 +137,9 @@ export function buatLayar(tenang: boolean): Record<string, Layar> {
       c.fillStyle = '#eef3f1'; c.fillRect(0, 0, W, H);
       c.fillStyle = '#0f6f86'; c.fillRect(0, 0, W, 190);
       c.fillStyle = '#fff'; c.font = `700 44px ${FONT}`; c.fillText('MediDoc', 26, 104);
-      c.font = `500 26px ${FONT}`; c.fillText('6 kasus, 23 foto', 26, 150);
+      c.font = `500 26px ${FONT}`; c.fillText('6 cases, 23 photos', 26, 150);
       const w = ['#d98a77', '#7fa8a0', '#8d93b8', '#d6b36a', '#b9776c'];
-      ['Luka lutut kiri', 'Kontrol jahitan', 'Rontgen dada', 'Ruam lengan', 'Gigi geraham'].forEach((s, i) => {
+      ['Left knee wound', 'Stitches check-up', 'Chest X-ray', 'Arm rash', 'Molar tooth'].forEach((s, i) => {
         const y = 212 + i * 108;
         c.fillStyle = '#fff'; c.fillRect(16, y, W - 32, 94);
         c.fillStyle = w[i]; c.fillRect(16, y, 94, 94);
@@ -159,7 +159,7 @@ export function buatLayar(tenang: boolean): Record<string, Layar> {
       c.strokeStyle = '#c9d6dc'; c.lineWidth = 1.5;
       for (let y = 60; y < H; y += 34) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
       c.strokeStyle = '#e0a59b'; c.beginPath(); c.moveTo(56, 0); c.lineTo(56, H); c.stroke();
-      c.fillStyle = '#22408f'; c.font = `italic 700 34px ${FONT}`; c.fillText('Gain(Hipertensi) = 0,0850', 84, 50);
+      c.fillStyle = '#22408f'; c.font = `italic 700 32px ${FONT}`; c.fillText('Gain(Hypertension) = 0.0850', 84, 50);
       const P = (s: { x: number; y: number }) => [48 + s.x * 5.2, 96 + s.y * 5.6] as const;
       c.strokeStyle = '#22408f'; c.lineWidth = 3.4; c.lineCap = 'round';
       for (const s of SIMPUL) for (const [, k] of s.cabang ?? []) {
@@ -174,7 +174,7 @@ export function buatLayar(tenang: boolean): Record<string, Layar> {
         c.fill(); c.stroke();
       }
       c.font = `italic 600 29px ${FONT}`; c.fillStyle = '#22408f';
-      c.fillText('11 dari 15 benar', 84, 716);
+      c.fillText('11 out of 15 right', 84, 716);
       c.strokeStyle = '#cf3a24'; c.lineWidth = 4; c.beginPath(); c.moveTo(82, 728); c.quadraticCurveTo(190, 740, 306, 725); c.stroke();
     });
     out.screen_notebook = l;

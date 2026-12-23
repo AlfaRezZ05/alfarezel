@@ -1,12 +1,10 @@
 import type { Mini } from '.';
-import { getLang, tr } from '../content';
 import { h, s } from '../dom';
 import { otak, REGIO, type Level } from '../gambar';
 
-const NAMA: Record<string, [string, string]> = {
-  C: ['Kaudatus', 'Caudate'], L: ['Lentiform', 'Lentiform'], IC: ['Kapsula interna', 'Internal capsule'], I: ['Insula', 'Insula'],
-  M1: ['Korteks depan', 'Front cortex'], M2: ['Korteks samping', 'Side cortex'], M3: ['Korteks belakang', 'Back cortex'],
-  M4: ['Di atas M1', 'Above M1'], M5: ['Di atas M2', 'Above M2'], M6: ['Di atas M3', 'Above M3'],
+const NAMA: Record<string, string> = {
+  C: 'Caudate', L: 'Lentiform', IC: 'Internal capsule', I: 'Insula', M1: 'Front cortex', M2: 'Side cortex', M3: 'Back cortex',
+  M4: 'Above M1', M5: 'Above M2', M6: 'Above M3',
 };
 
 export const aspects: Mini = (w) => {
@@ -17,13 +15,13 @@ export const aspects: Mini = (w) => {
   const ket = h('p', { class: 'skor-ket', 'aria-live': 'polite' });
   const tombol = h('div', { class: 'pilih' });
 
-  const nama = (k: string) => NAMA[k][getLang() === 'id' ? 0 : 1];
+  const nama = (k: string) => NAMA[k];
   const hitung = () => {
     const n = 10 - kena.size;
     skor.textContent = String(n);
-    ket.textContent = tr(n >= 6
-      ? { id: 'Kerusakan awal masih terbatas. Pasien mungkin cocok untuk terapi membuka sumbatan.', en: 'Early damage is still limited. The patient may be suitable for treatment that reopens the vessel.' }
-      : { id: 'Kerusakan awal sudah luas. Dokter perlu menimbang ulang risiko terapi.', en: 'Early damage is already extensive. Doctors need to weigh the risks of treatment again.' });
+    ket.textContent = (n >= 6
+      ? 'The early damage is still limited. Treatment to reopen the vessel may be an option.'
+      : 'There’s already a lot of early damage. The doctors would have to weigh the risks again.');
   };
   const lukis = () => {
     kotak.replaceChildren();
@@ -47,7 +45,7 @@ export const aspects: Mini = (w) => {
     kotak.append(c, svg);
     tombol.replaceChildren(...(['BGL', 'SGL'] as const).map((l) => h('button', {
       type: 'button', 'aria-pressed': level === l, onclick: () => { level = l; lukis(); (tombol.children[l === 'BGL' ? 0 : 1] as HTMLElement).focus(); },
-    }, tr(l === 'BGL' ? { id: 'Irisan bawah', en: 'Lower slice' } : { id: 'Irisan atas', en: 'Upper slice' }))));
+    }, (l === 'BGL' ? 'Lower slice' : 'Upper slice'))));
   };
   const ubah = (k: string, p: SVGElement) => {
     kena.has(k) ? kena.delete(k) : kena.add(k);
@@ -56,8 +54,8 @@ export const aspects: Mini = (w) => {
   };
   lukis(); hitung();
   w.append(
-    h('p', { class: 'ajak' }, tr({ id: 'Ketuk wilayah yang rusak. Setiap wilayah mengurangi satu poin.', en: 'Tap the damaged regions. Each one takes off a point.' })),
+    h('p', { class: 'ajak' }, 'Tap the damaged areas. Each one costs a point.'),
     h('div', { class: 'dua' }, kotak, h('div', { class: 'skor' }, h('div', { class: 'skor-baris' }, skor, h('span', {}, '/10')), ket, tombol)),
-    h('p', { class: 'kecil' }, tr({ id: 'Gambar otak ini digambar oleh kode, bukan milik pasien. Hanya untuk mencoba, bukan untuk diagnosis.', en: 'This brain is drawn by code, not taken from a patient. For trying out only, not for diagnosis.' })),
+    h('p', { class: 'kecil' }, 'This brain is drawn in code, so it’s nobody’s scan.'),
   );
 };

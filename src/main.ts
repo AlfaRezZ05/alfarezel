@@ -5,7 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
-import { getLang, KARYA, KONTAK, onLang, setLang, TENTANG, tr, UI, type Id } from './content';
+import { KARYA, KONTAK, TENTANG, UI, type Id } from './content';
 import { h, s as svg } from './dom';
 import { Garis, GERAK } from './garis';
 import { MINI } from './minis';
@@ -19,7 +19,7 @@ const $ = <E extends HTMLElement>(q: string) => document.querySelector<E>(q)!;
 const akar = document.documentElement;
 const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sempit = matchMedia('(max-width: 820px)');
-const lembar = $('#lembar'), tur = $('#tur'), wadah = $('#ruang'), tanda = $('#tanda'), daftar = $('#daftar'), bahasa = $<HTMLButtonElement>('#bahasa');
+const lembar = $('#lembar'), tur = $('#tur'), wadah = $('#ruang'), tanda = $('#tanda'), daftar = $('#daftar');
 const TUR: Id[] = ['aspects', 'cephalo', 'oralytic', 'neon', 'morgue', 'medidoc'];
 const AKHIR = TUR.length + 1;
 const SISA = KARYA.filter((k) => !TUR.includes(k.id));
@@ -61,37 +61,35 @@ const pecahan: SplitText[] = [];
 let konteks: gsap.Context | null = null;
 
 function teks() {
-  $('#menu').replaceChildren(...UI.menu.map(([id, n]) => h('a', { href: `#${id}`, 'data-teks': tr(n) }, h('span', {}, tr(n)))));
-  $('#kenal').textContent = tr(UI.kenal);
-  [['#pembuka', UI.fotoPanggung], ['#tentang', UI.fotoPembuka], ['#kontak', UI.fotoKontak]].forEach(([q, x]) => { $<HTMLImageElement>(`${q} .statis`).alt = tr(x as string); });
-  bahasa.textContent = tr(UI.bahasaP);
-  bahasa.setAttribute('aria-label', tr(UI.bahasa));
+  $('#menu').replaceChildren(...UI.menu.map(([id, n]) => h('a', { href: `#${id}`, 'data-teks': n }, h('span', {}, n))));
+  $('#kenal').textContent = UI.kenal;
+  [['#pembuka', UI.fotoPanggung], ['#tentang', UI.fotoPembuka], ['#kontak', UI.fotoKontak]].forEach(([q, x]) => { $<HTMLImageElement>(`${q} .statis`).alt = x as string; });
   tombolSuara();
-  $('#jam-pertama').textContent = tr(UI.jamPertama);
-  $('#sabuk').replaceChildren(h('div', {}, ...Array.from({ length: 4 }, () => h('span', {}, tr(UI.sabuk)))));
-  $('#tentang-judul').textContent = tr(UI.tentang);
-  $('#cerita').replaceChildren(...TENTANG.isi.map((p) => h('p', {}, tr(p))));
+  $('#jam-pertama').textContent = UI.jamPertama;
+  $('#sabuk').replaceChildren(h('div', {}, ...Array.from({ length: 4 }, () => h('span', {}, UI.sabuk))));
+  $('#tentang-judul').textContent = UI.tentang;
+  $('#cerita').replaceChildren(...TENTANG.isi.map((p) => h('p', {}, p)));
   tur.replaceChildren(
-    h('div', { class: 'adegan' }, h('h2', { id: 'proyek-judul', class: 'judul', style: '--kata:6' }, tr(UI.meja)), h('div', { class: 'ket' }, h('p', {}, tr(UI.mejaIsi)))),
+    h('div', { class: 'adegan' }, h('h2', { id: 'proyek-judul', class: 'judul', style: '--kata:6' }, UI.meja), h('div', { class: 'ket' }, h('p', {}, UI.mejaIsi))),
     ...TUR.map((id) => {
       const k = karya(id);
       const g = svg('svg', { class: 'grafis', viewBox: '0 0 160 56', 'aria-hidden': 'true' });
       g.innerHTML = GERAK[id] ?? '';
-      return h('article', { class: 'adegan' }, h('h3', { class: 'judul', style: `--kata:${Math.max(...tr(k.judul).split(' ').map((q) => q.length))}` }, tr(k.judul)), h('div', { class: 'ket' }, g, h('p', {}, tr(k.ringkas)),
-        h('a', { class: 'tombol', href: `#${id}`, 'aria-label': `${tr(UI.coba)}: ${tr(k.judul)}` }, h('span', {}, tr(UI.coba)))));
+      return h('article', { class: 'adegan' }, h('h3', { class: 'judul', style: `--kata:${Math.max(...k.judul.split(' ').map((q) => q.length))}` }, k.judul), h('div', { class: 'ket' }, g, h('p', {}, k.ringkas),
+        h('a', { class: 'tombol', href: `#${id}`, 'aria-label': `${UI.coba}: ${k.judul}` }, h('span', {}, UI.coba))));
     }),
-    h('div', { class: 'adegan sisa' }, h('h3', {}, tr(UI.sisa)), h('ul', {}, ...SISA.map((k) => h('li', {}, h('a', {
+    h('div', { class: 'adegan sisa' }, h('h3', {}, UI.sisa), h('ul', {}, ...SISA.map((k) => h('li', {}, h('a', {
       href: `#${k.id}`,
       onpointerenter: (e: PointerEvent) => { if (e.pointerType === 'mouse' && !buka) { ruang?.setFokus(k.id); if (ruang) ruang.panel = { w: 0, h: innerHeight * 0.52 }; } },
       onpointerleave: () => { if (!buka) arahkan(); },
-    }, h('strong', {}, tr(k.judul)), h('span', {}, tr(k.ringkas))))))),
+    }, h('strong', {}, k.judul), h('span', {}, k.ringkas)))))),
   );
-  daftar.replaceChildren(...TUR.map((id, i) => h('button', { type: 'button', onclick: () => keLangkah(i + 1) }, h('span', {}, tr(karya(id).judul)))));
-  $('#kontak-judul').textContent = tr(UI.kontak);
+  daftar.replaceChildren(...TUR.map((id, i) => h('button', { type: 'button', onclick: () => keLangkah(i + 1) }, h('span', {}, karya(id).judul))));
+  $('#kontak-judul').replaceChildren(UI.kontak[0], h('br'), UI.kontak[1]);
   const nama0 = $<HTMLInputElement>('#namamu')?.value ?? '';
   $('#hubungi').replaceChildren(
-    h('form', { id: 'salam', onsubmit: menyapa }, h('label', { for: 'namamu' }, tr(UI.namamu)),
-      h('input', { id: 'namamu', type: 'text', maxlength: 24, autocomplete: 'given-name', enterkeyhint: 'go', placeholder: tr(UI.ketik), value: nama0 }), h('button', { type: 'submit' }, tr(UI.sapa))),
+    h('form', { id: 'salam', onsubmit: menyapa }, h('label', { for: 'namamu' }, UI.namamu),
+      h('input', { id: 'namamu', type: 'text', maxlength: 24, autocomplete: 'given-name', enterkeyhint: 'go', placeholder: UI.ketik, value: nama0 }), h('button', { type: 'submit' }, UI.sapa)),
     h('ul', {}, ...KONTAK.map(([a, b, u]) => h('li', {}, h('a', { href: u, 'data-ke': a, ...(u.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {}) },
       h('span', {}, a), h('strong', { 'data-teks': b }, h('b', {}, b)), a === 'GitHub' && h('small', { id: 'push' }))))));
   tulisPush();
@@ -317,19 +315,19 @@ function isiLembar(id: Id) {
   const k = KARYA.find((q) => q.id === id)!;
   const i = KARYA.findIndex((q) => q.id === id);
   const kotak = h('div', { class: `mini mini-${id}` });
-  const tutup = h('button', { type: 'button', class: 'tutup', onclick: () => tutupLembar() }, tr(UI.tutup));
-  const kepala = h('header', {}, h('div', {}, h('h2', { id: 'lembar-judul', tabindex: -1 }, tr(k.judul)), h('p', {}, tr(k.ringkas))), tutup);
+  const tutup = h('button', { type: 'button', class: 'tutup', onclick: () => tutupLembar() }, UI.tutup);
+  const kepala = h('header', {}, h('div', {}, h('h2', { id: 'lembar-judul', tabindex: -1 }, k.judul), h('p', {}, k.ringkas)), tutup);
   const badan = h('div', { class: 'badan' });
   if (MINI[id]) badan.append(kotak);
-  badan.append(h('div', { class: 'cerita' }, ...k.isi.map((p) => h('p', {}, tr(p)))));
+  badan.append(h('div', { class: 'cerita' }, ...k.isi.map((p) => h('p', {}, p))));
   badan.append(
-    h('dl', {}, ...k.fakta.flatMap(([a, b]) => [h('dt', {}, tr(a)), h('dd', {}, tr(b))])),
+    h('dl', {}, ...k.fakta.flatMap(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])),
     h('p', { class: 'tautan' },
-      k.demo && h('a', { href: k.demo, target: '_blank', rel: 'noopener' }, tr(UI.demo)),
-      k.repo && h('a', { href: k.repo, target: '_blank', rel: 'noopener' }, tr(UI.repo))),
+      k.demo && h('a', { href: k.demo, target: '_blank', rel: 'noopener' }, UI.demo),
+      k.repo && h('a', { href: k.repo, target: '_blank', rel: 'noopener' }, UI.repo)),
   );
   const lanjut = KARYA[(i + 1) % KARYA.length];
-  badan.append(h('a', { class: 'lanjut', href: `#${lanjut.id}` }, h('span', {}, tr(UI.berikut)), h('strong', {}, tr(lanjut.judul))));
+  badan.append(h('a', { class: 'lanjut', href: `#${lanjut.id}` }, h('span', {}, UI.berikut), h('strong', {}, lanjut.judul)));
   lembar.replaceChildren(kepala, badan);
   if (MINI[id]) bersih = MINI[id]!(kotak, ruang);
 }
@@ -376,11 +374,10 @@ $('#menu').addEventListener('click', (e) => {
   if (buka) tutupLembar();
   lompat(id === '#kontak' ? document.body.scrollHeight - innerHeight : id === '#tentang' ? Y.tentang + innerHeight * 0.1 : Y.tur + 2);
 });
-bahasa.onclick = () => setLang(getLang() === 'id' ? 'en' : 'id');
 
 /* ---------- suara ---------- */
 const tombol = $<HTMLButtonElement>('#suara');
-function tombolSuara() { tombol.textContent = tr(suara.nyala ? UI.suaraMati : UI.suara); tombol.setAttribute('aria-pressed', String(suara.nyala)); }
+function tombolSuara() { tombol.textContent = (suara.nyala ? UI.suaraMati : UI.suara); tombol.setAttribute('aria-pressed', String(suara.nyala)); }
 tombol.onclick = () => { suara.ubah(!suara.nyala); tombolSuara(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && suara.nyala) { suara.ubah(false); tombolSuara(); } });
 
@@ -404,10 +401,10 @@ function menyapa(e: Event) {
   const isian = $<HTMLInputElement>('#namamu'), n = isian.value.trim().replace(/\s+/g, ' ');
   if (!n) { isian.focus(); return; }
   isian.blur();
-  const baris = [tr(UI.halo)];
+  const baris = [UI.halo];
   for (const k of n.split(' ')) { const a = baris[baris.length - 1]; if (baris.length > 1 && (a + k).length < 10) baris[baris.length - 1] = `${a} ${k}`; else baris.push(k); }
-  $('#balasan').textContent = `${tr(UI.halo)} ${n}!`;
-  $<HTMLAnchorElement>('[data-ke=Email]').href = `${KONTAK[0][2]}?subject=${encodeURIComponent(tr(UI.subjek) + n)}`;
+  $('#balasan').textContent = `${UI.halo} ${n}!`;
+  $<HTMLAnchorElement>('[data-ke=Email]').href = `${KONTAK[0][2]}?subject=${encodeURIComponent(UI.subjek + n)}`;
   if (!potret) return;
   potret.tulis(baris.slice(0, 4));
   suara.sapa();
@@ -430,9 +427,9 @@ async function tanyaGitHub() {
 function tulisPush() {
   const e = document.querySelector('#push');
   if (!e || !push) return;
-  const m = (push.pada - Date.now()) / 6e4, f = new Intl.RelativeTimeFormat(getLang(), { numeric: 'auto' });
+  const m = (push.pada - Date.now()) / 6e4, f = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
   const lama = m > -60 ? f.format(Math.round(m), 'minute') : m > -1440 ? f.format(Math.round(m / 60), 'hour') : f.format(Math.round(m / 1440), 'day');
-  e.textContent = `${tr(UI.terakhir)}: ${push.repo}, ${lama}`;
+  e.textContent = `${UI.terakhir} ${push.repo} ${lama}`;
   ukurTata();
 }
 
@@ -446,7 +443,7 @@ function klik(k: Klik) {
 }
 function sorot(nama: string | null, x: number, y: number) {
   const k = SEMUA.find((q) => q.id === nama);
-  const t = k ? [tr(k.benda), k.id === 'tentang' ? '' : tr(k.judul)] : nama === 'lampu' ? [tr(UI.lampu), tr(malam() ? UI.siang : UI.malam)] : nama === 'kipas' ? [tr(UI.kipas), ''] : null;
+  const t = k ? [k.benda, k.id === 'tentang' ? '' : k.judul] : nama === 'lampu' ? [UI.lampu, (malam() ? UI.siang : UI.malam)] : nama === 'kipas' ? [UI.kipas, ''] : null;
   if (!t || nama === buka) { tanda.classList.remove('ada'); return; }
   tanda.replaceChildren(h('span', {}, t[0]), t[1] ? h('strong', {}, t[1]) : '');
   tanda.classList.add('ada');
@@ -510,8 +507,7 @@ async function mulai() {
   const huruf = Promise.all([document.fonts.load("850 100px 'Archivo Variable'"), document.fonts.load("700 40px 'Atkinson Hyperlegible Next Variable'")]).then(() => nama.ukur()).catch(() => {});
   await Promise.race([huruf, new Promise((r) => setTimeout(r, 1500))]);
   nama.ukur();
-  onLang(() => { teks(); if (buka) isiLembar(buka); });
-  setLang(getLang());
+  teks();
   akar.classList.add('mulai');
   if (location.hash) rute();
   if (!tenang && scrollY < innerHeight) {

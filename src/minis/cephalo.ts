@@ -1,14 +1,13 @@
 import type { Mini } from '.';
-import { tr, type T } from '../content';
 import { h, s } from '../dom';
 import { kepala, MM, TITIK } from '../gambar';
 
-const SOAL: [string, T][] = [
-  ['Menton', { id: 'titik paling bawah dagu', en: 'the lowest point of the chin' }],
-  ['Nasion', { id: 'pertemuan dahi dan tulang hidung', en: 'where the forehead meets the nose bone' }],
-  ['Gonion', { id: 'sudut rahang bawah', en: 'the corner of the lower jaw' }],
-  ['Orbitale', { id: 'tepi bawah rongga mata', en: 'the lower edge of the eye socket' }],
-  ['Sella', { id: 'cekungan kecil di dasar tengkorak', en: 'the small dip in the base of the skull' }],
+const SOAL: [string, string][] = [
+  ['Menton', 'the lowest point of the chin'],
+  ['Nasion', 'where the forehead meets the nose bone'],
+  ['Gonion', 'the corner of the lower jaw'],
+  ['Orbitale', 'the lower edge of the eye socket'],
+  ['Sella', 'the small dip in the base of the skull'],
 ];
 
 export const cephalo: Mini = (w) => {
@@ -25,8 +24,8 @@ export const cephalo: Mini = (w) => {
     jawab = false;
     svg.replaceChildren();
     const [n, d] = SOAL[i];
-    soal.replaceChildren(tr({ id: 'Ketuk letak ', en: 'Tap the ' }), h('strong', {}, n), `, ${tr(d)}.`);
-    hasil.textContent = tr({ id: `Titik ${i + 1} dari ${SOAL.length}`, en: `Point ${i + 1} of ${SOAL.length}` });
+    soal.replaceChildren('Tap the ', h('strong', {}, n), `, ${d}.`);
+    hasil.textContent = `Point ${i + 1} of ${SOAL.length}`;
     lanjut.hidden = true;
   };
   const selesai = () => {
@@ -35,10 +34,10 @@ export const cephalo: Mini = (w) => {
       svg.append(s('circle', { cx: x, cy: y, r: 1.3, class: 'benar' }), s('text', { x: x - 2.4, y: y + 1.2, class: 'titik-nama' }, n));
     }
     const r = galat.reduce((a, b) => a + b, 0) / galat.length;
-    soal.textContent = tr({ id: `Rata-rata meleset ${r.toFixed(1).replace('.', ',')} mm.`, en: `You were off by ${r.toFixed(1)} mm on average.` });
-    hasil.textContent = tr({ id: 'Ortodontis menandai titik seperti ini satu per satu di tiap foto. Bagian itulah yang dibantu AI.', en: 'Orthodontists mark points like these one by one on every image. That is the part the AI helps with.' });
+    soal.textContent = `On average you were off by ${r.toFixed(1)} mm.`;
+    hasil.textContent = 'Orthodontists do this by hand, point by point, on every image. That’s the part the AI helps with.';
     lanjut.hidden = false;
-    lanjut.textContent = tr({ id: 'Ulangi', en: 'Try again' });
+    lanjut.textContent = 'Try again';
     i = -1; galat.length = 0; jawab = true;
   };
   svg.addEventListener('click', (e) => {
@@ -54,9 +53,9 @@ export const cephalo: Mini = (w) => {
       s('circle', { cx: bx, cy: by, r: 1.6, class: 'benar' }), s('text', { x: bx - 3, y: by + 1.2, class: 'titik-nama' }, n),
     );
     const t = mm.toFixed(1);
-    hasil.textContent = tr(mm < 4 ? { id: `Tepat! Selisihnya hanya ${t.replace('.', ',')} mm.`, en: `Spot on, only ${t} mm away.` } : { id: `Meleset ${t.replace('.', ',')} mm.`, en: `Off by ${t} mm.` });
+    hasil.textContent = (mm < 4 ? `Spot on, only ${t} mm away.` : `Off by ${t} mm.`);
     lanjut.hidden = false;
-    lanjut.textContent = i === SOAL.length - 1 ? tr({ id: 'Lihat hasil', en: 'See result' }) : tr({ id: 'Titik berikutnya', en: 'Next point' });
+    lanjut.textContent = i === SOAL.length - 1 ? 'See result' : 'Next point';
     lanjut.focus({ preventScroll: true });
   });
   tanya();

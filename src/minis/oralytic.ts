@@ -1,12 +1,11 @@
 import type { Mini } from '.';
-import { tr, type T } from '../content';
 import { h, s } from '../dom';
 
-interface Temuan { gigi: number; atas: boolean; nama: T; yakin: number; warna: string }
+interface Temuan { gigi: number; atas: boolean; nama: string; yakin: number; warna: string }
 const TEMUAN: Temuan[] = [
-  { gigi: 2, atas: true, nama: { id: 'Gigi berlubang di geraham', en: 'Cavity in a molar' }, yakin: 91, warna: '#7a3b22' },
-  { gigi: 6, atas: true, nama: { id: 'Gusi meradang', en: 'Inflamed gums' }, yakin: 74, warna: '#d6303a' },
-  { gigi: 9, atas: false, nama: { id: 'Penumpukan plak', en: 'Plaque build-up' }, yakin: 38, warna: '#8a5bb5' },
+  { gigi: 2, atas: true, nama: 'Cavity in a molar', yakin: 91, warna: '#7a3b22' },
+  { gigi: 6, atas: true, nama: 'Inflamed gums', yakin: 74, warna: '#d6303a' },
+  { gigi: 9, atas: false, nama: 'Plaque build-up', yakin: 38, warna: '#8a5bb5' },
 ];
 
 function lengkung(atas: boolean) {
@@ -43,13 +42,13 @@ export const oralytic: Mini = (w, ruang) => {
   const daftar = h('ul', { class: 'temuan' });
   const kirim = h('button', { type: 'button', class: 'utama', onclick: () => {
     kirim.disabled = true;
-    kirim.textContent = tr({ id: 'Terkirim. Semua temuan sudah diperiksa manusia.', en: 'Sent. Every finding was checked by a person.' });
+    kirim.textContent = 'Sent. A human checked every finding.';
     if (ruang) ruang.rahang = 1;
   } });
   const segar = () => {
     const sisa = status.filter((x) => !x).length;
     kirim.disabled = sisa > 0;
-    kirim.textContent = sisa ? tr({ id: `Kirim laporan (${sisa} temuan belum diperiksa)`, en: `Send report (${sisa} left to review)` }) : tr({ id: 'Kirim laporan', en: 'Send report' });
+    kirim.textContent = sisa ? `Send report (${sisa} left to review)` : 'Send report';
   };
   TEMUAN.forEach((t, i) => {
     const pilih = (v: 'setuju' | 'koreksi') => {
@@ -61,18 +60,18 @@ export const oralytic: Mini = (w, ruang) => {
       if (ruang) { ruang.rahang = 0; setTimeout(() => (ruang.rahang = 0.6), 130); }
       segar();
     };
-    const bs = h('button', { type: 'button', 'aria-pressed': false, onclick: () => pilih('setuju') }, tr({ id: 'Setuju', en: 'Approve' }));
-    const bk = h('button', { type: 'button', 'aria-pressed': false, onclick: () => pilih('koreksi') }, tr({ id: 'Bukan ini', en: 'Reject' }));
+    const bs = h('button', { type: 'button', 'aria-pressed': false, onclick: () => pilih('setuju') }, 'Approve');
+    const bk = h('button', { type: 'button', 'aria-pressed': false, onclick: () => pilih('koreksi') }, 'Reject');
     const li = h('li', {},
-      h('div', {}, h('strong', {}, tr(t.nama)), h('span', {}, tr({ id: `AI ${t.yakin}% yakin`, en: `AI is ${t.yakin}% sure` }) + (t.yakin < 50 ? tr({ id: ', perlu dicek langsung', en: ', needs a closer look' }) : ''))),
+      h('div', {}, h('strong', {}, t.nama), h('span', {}, `AI is ${t.yakin}% sure` + (t.yakin < 50 ? ', needs a closer look' : ''))),
       h('div', { class: 'pilih' }, bs, bk));
     daftar.append(li);
   });
   segar();
   w.append(
-    h('p', { class: 'ajak' }, tr({ id: 'AI menemukan tiga hal. Kamu tenaga kesehatannya, kamu yang memutuskan.', en: 'The AI found three things. You are the clinician, so you decide.' })),
+    h('p', { class: 'ajak' }, 'The AI spotted three things. You’re the clinician, so what do you think?'),
     svg, daftar, kirim,
-    h('p', { class: 'kecil' }, tr({ id: 'Temuan dan angkanya hanya contoh.', en: 'Findings and percentages are examples.' })),
+    h('p', { class: 'kecil' }, 'The findings and percentages are made up.'),
   );
   return () => { if (ruang) ruang.rahang = 0.5; };
 };
