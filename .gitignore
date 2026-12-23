@@ -1,0 +1,11 @@
+node_modules
+dist
+.vercel
+.claude
+__pycache__
+*.log
+
+.vercel
+# foto asli tidak dipublikasikan, hanya versi web di public/foto
+foto/*
+!foto/siapkan.py

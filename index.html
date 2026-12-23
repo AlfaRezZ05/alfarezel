@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="id" data-waktu="malam" data-adegan="pembuka">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Muhammad Alfarezel</title>
+    <meta name="description" content="Portofolio Muhammad Alfarezel, mahasiswa Teknologi Kedokteran ITS. Benda-benda di meja kerjanya adalah proyek yang bisa dicoba." />
+    <meta name="theme-color" content="#050506" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Muhammad Alfarezel" />
+    <meta property="og:description" content="Mahasiswa Teknologi Kedokteran ITS. Kenalan, lalu coba proyeknya." />
+    <meta property="og:image" content="%SITUS%/ruang/og.jpg" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="latar" aria-hidden="true"></div>
+    <div id="sabuk" aria-hidden="true"></div>
+    <canvas id="potret" aria-hidden="true"></canvas>
+
+    <header id="atas">
+      <nav id="menu" aria-label="Halaman"></nav>
+      <button id="bahasa" type="button"></button>
+    </header>
+
+    <main>
+      <section id="pembuka">
+        <div class="lekat">
+          <img class="statis" src="/foto/panggung.webp" width="929" height="2000" alt="" fetchpriority="high" />
+          <p id="kenal"></p>
+          <h1 aria-label="Muhammad Alfarezel"><span class="depan" aria-hidden="true">Muhammad</span><span id="nama" aria-hidden="true"></span></h1>
+        </div>
+      </section>
+
+      <section id="tentang" aria-labelledby="tentang-judul">
+        <div class="lekat">
+          <h2 id="tentang-judul" class="sr"></h2>
+          <img class="statis" src="/foto/almamater.webp" width="780" height="1530" alt="" />
+          <div id="cerita"></div>
+        </div>
+      </section>
+
+      <section id="proyek" aria-labelledby="proyek-judul">
+        <div class="lekat">
+          <div id="ruang" aria-hidden="true">
+            <div class="poster"></div>
+            <canvas id="kanvas"></canvas>
+          </div>
+          <div class="bayang" aria-hidden="true"></div>
+          <div id="tur"></div>
+          <nav id="daftar" aria-label="Proyek"></nav>
+        </div>
+      </section>
+
+      <section id="kontak" aria-labelledby="kontak-judul">
+        <div class="lekat belakang"><h2 id="kontak-judul"></h2></div>
+        <div class="lekat depan"><img class="statis" src="/foto/koko.webp" width="875" height="1500" alt="" loading="lazy" /><ul id="hubungi"></ul></div>
+      </section>
+    </main>
+    <div id="tanda" aria-hidden="true"></div>
+
+    <aside id="lembar" role="dialog" aria-labelledby="lembar-judul" hidden></aside>
+    <noscript>
+      <div class="tanpa-js">
+        <p>Muhammad Alfarezel, mahasiswa Teknologi Kedokteran ITS angkatan 2024. Proyek saya ada di <a href="https://github.com/AlfaRezZ05">github.com/AlfaRezZ05</a>.</p>
+      </div>
+    </noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
