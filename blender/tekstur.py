@@ -1,4 +1,4 @@
-"""Ubah hasil bake PNG menjadi WebP 4096 dan 2048. python tekstur.py <folder_bake> <public/ruang>"""
+"""Ubah hasil bake PNG menjadi WebP 2048. python tekstur.py <folder_bake> <public/ruang>"""
 import os
 import sys
 
@@ -27,6 +27,6 @@ for a in ("ruang", "benda"):
         if not os.path.exists(p):
             continue
         im = Image.fromarray(lebarkan(np.asarray(Image.open(p).convert("RGB")), mask, 6))
-        for tag, s in (("4", 4096), ("2", 2048)):
+        for tag, s in (("2", 2048),):
             im.resize((s, s), Image.LANCZOS).save(os.path.join(dst, f"{a}_{m}_{tag}.webp"),
-                                                  quality=84 if tag == "4" else 82, method=4)
+                                                  quality=82, method=4)

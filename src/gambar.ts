@@ -195,10 +195,13 @@ export const TITIK: Record<string, V> = {
 export const MM = 2;
 
 /** Rontgen kepala yang sudah jadi. Menghitungnya langsung di browser makan waktu empat detik. */
-const foto = new Image();
-foto.src = `${import.meta.env.BASE_URL}ruang/sefalo.webp`;
-const fotoSiap = foto.decode().catch(() => {});
-export const kepala = { lebar: 600, tinggi: 744, siap: fotoSiap, gambar: foto };
+let foto: HTMLImageElement | null = null;
+export const kepala = {
+  lebar: 600, tinggi: 744,
+  /** baru diunduh saat pertama kali dipakai */
+  get gambar() { if (!foto) { foto = new Image(); foto.src = `${import.meta.env.BASE_URL}ruang/sefalo.webp`; } return foto; },
+  get siap(): Promise<void> { return this.gambar.decode().catch(() => {}); },
+};
 
 /** Pembuat ruang/sefalo.webp. Tidak ikut ke situs karena tidak dipanggil di mana pun. */
 export function lukisKepala(): HTMLCanvasElement {

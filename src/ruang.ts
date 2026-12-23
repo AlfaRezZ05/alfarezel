@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { KARYA, TENTANG, type Id } from './content';
 import { kepala } from './gambar';
-import { buatLayar, type Layar } from './layar';
+import { buatLayar, siapkanLayar, type Layar } from './layar';
 
 const B = (x: number, y: number, z: number) => new Vector3(x, z, -y); // koordinat Blender -> three
 
@@ -66,7 +66,6 @@ export class Ruang {
   private latar = new Color(); private gelap = new Color('#0d111b');
   private waktu = 0; private akhir = 0;
   private siap = false;
-  private besar: boolean;
   /** 0 tertutup .. 1 terbuka */
   laci = 0; private laciK = 0;
   rahang = 0.5; private rahangK = 0.5;
@@ -84,14 +83,19 @@ export class Ruang {
     this.r = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.r.setClearColor(new Color('#dfe8dc'));
     const kasar = matchMedia('(pointer: coarse)').matches;
-    this.besar = !kasar && Math.min(innerWidth, innerHeight) > 600 && this.r.capabilities.maxTextureSize >= 4096;
     this.r.setPixelRatio(Math.min(devicePixelRatio, kasar ? 2 : 1.75));
   }
 
+  private sudah = new Map<string, Promise<void>>();
+  /** Suasana diunduh hanya saat dibutuhkan. */
+  siapkan(m: 'day' | 'night') {
+    if (!this.sudah.has(m)) this.sudah.set(m, this.muatPeta(m).catch(() => { this.sudah.delete(m); }));
+    return this.sudah.get(m)!;
+  }
   private async muatPeta(m: 'day' | 'night') {
-    const L = new ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), s = this.besar ? 4 : 2, k = m === 'day' ? 'uSiang' : 'uMalam';
+    const L = new ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), k = m === 'day' ? 'uSiang' : 'uMalam';
     await Promise.all((['ruang', 'benda'] as const).map(async (a) => {
-      const t = new Texture(await L.loadAsync(`${import.meta.env.BASE_URL}ruang/${a}_${m}_${s}.webp`));
+      const t = new Texture(await L.loadAsync(`${import.meta.env.BASE_URL}ruang/${a}_${m}_2.webp`));
       t.flipY = false;
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = Math.min(8, this.r.capabilities.getMaxAnisotropy());
@@ -105,8 +109,8 @@ export class Ruang {
     this.malamTuju = this.malam.value = malam ? 1 : 0;
     const gl = new GLTFLoader();
     gl.setMeshoptDecoder(MeshoptDecoder);
-    const utama = malam ? 'night' : 'day', lain = malam ? 'day' : 'night';
-    const [g] = await Promise.all([gl.loadAsync(`${import.meta.env.BASE_URL}ruang/ruang.glb`), this.muatPeta(utama), kepala.siap]);
+    const utama = malam ? 'night' : 'day';
+    const [g] = await Promise.all([gl.loadAsync(`${import.meta.env.BASE_URL}ruang/ruang.glb`), this.siapkan(utama), kepala.siap, siapkanLayar()]);
     const isi = this.peta[malam ? 'uMalam' : 'uSiang'], kosong = this.peta[malam ? 'uSiang' : 'uMalam'];
     kosong.ruang.value = isi.ruang.value;
     kosong.benda.value = isi.benda.value;
@@ -150,7 +154,6 @@ export class Ruang {
     this.akhir = performance.now();
     this.bingkai(0);
     if (!this.diam) this.jeda(false);
-    this.muatPeta(lain).catch(() => { /* tetap pakai satu suasana */ });
   }
 
   /* ---------- masukan ---------- */
@@ -208,7 +211,8 @@ export class Ruang {
     this.diam = b;
     if (this.siap) this.r.setAnimationLoop(b ? null : (t) => this.putar(t));
   }
-  setMalam(b: boolean) { this.malamTuju = b ? 1 : 0; }
+  setMalam(b: boolean) { void this.siapkan(b ? 'night' : 'day').then(() => { if (this.mau === b) this.malamTuju = b ? 1 : 0; }); this.mau = b; }
+  private mau = true;
   setFokus(id: Id | null) { this.fokus = id; }
   /** posisi kamera di sepanjang tur: 0 = seluruh ruangan, 1..n = benda, n+1 = seluruh ruangan lagi */
   setJalur(v: number, urutan: Id[]) { this.jalur = v; this.urutan = urutan; }

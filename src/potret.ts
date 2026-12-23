@@ -116,7 +116,7 @@ export class Potret {
     new ResizeObserver(() => this.ukur()).observe(canvas);
   }
 
-  async muat(url: string[]) {
+  async muat(url: string[], siap: () => void) {
     const L = new TextureLoader();
     const satu = async (i: number) => {
       const t = await L.loadAsync(url[i]);
@@ -124,7 +124,7 @@ export class Potret {
       this.r.initTexture(t);
       this.foto[i] = t;
     };
-    await Promise.all([satu(0), satu(1)]);
+    await satu(0); // foto pembuka saja; yang lain menyusul
     const g = new PlaneGeometry(1, 1);
     const buat = (frag: string, u: Record<string, IUniform>) => {
       const m = new Mesh(g, new ShaderMaterial({ vertexShader: VERT_BIDANG, fragmentShader: frag, uniforms: { ...this.u, ...u }, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false }));
@@ -139,7 +139,8 @@ export class Potret {
     this.titik.frustumCulled = false; this.scene.add(this.titik);
     this.ukur();
     this.gambar(0, 0);
-    void satu(2).then(() => { (this.bidang[2].material as ShaderMaterial).uniforms.uFoto.value = this.foto[2]; });
+    siap();
+    for (const i of [1, 2]) await satu(i).then(() => { (this.bidang[i].material as ShaderMaterial).uniforms.uFoto.value = this.foto[i]; }).catch(() => {});
   }
 
   private ukur() {

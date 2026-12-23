@@ -19,6 +19,12 @@ function buat(w: number, h: number, gambar: (c: CanvasRenderingContext2D) => voi
   return { l: { tekstur: t }, ctx };
 }
 
+const IRISAN = Array.from({ length: 6 }, (_, i) => [i % 2 ? 'SGL' : 'BGL', { mri: true, tengkorak: true, seed: 20 + i, tumor: i === 1 || i === 2 ? [0.34, -0.22, 0.2] : i === 3 ? [0.32, -0.2, 0.14] : null }, 1] as Parameters<typeof otak>);
+/** Citra otak dihitung satu per satu dengan jeda, supaya guliran tidak tersendat. */
+export async function siapkanLayar() {
+  for (const a of [['BGL'] as Parameters<typeof otak>, ...IRISAN]) { otak(...a); await new Promise((r) => setTimeout(r, 16)); }
+}
+
 export function buatLayar(tenang: boolean): Record<string, Layar> {
   const out: Record<string, Layar> = {};
 
@@ -74,7 +80,7 @@ export function buatLayar(tenang: boolean): Record<string, Layar> {
     const { l } = buat(W, H, (c) => {
       c.fillStyle = '#05080b'; c.fillRect(0, 0, W, H);
       for (let i = 0; i < 6; i++) {
-        const im = otak(i % 2 ? 'SGL' : 'BGL', { mri: true, tengkorak: true, seed: 20 + i, tumor: i === 1 || i === 2 ? [0.34, -0.22, 0.2] : i === 3 ? [0.32, -0.2, 0.14] : null }, 1);
+        const im = otak(...IRISAN[i]);
         c.drawImage(im, 14 + (i % 2) * 246, 10 + Math.floor(i / 2) * 202, 234, 196);
       }
     });

@@ -178,6 +178,7 @@ function gantiLangkah(n: number) {
   if (dulu) { gsap.killTweensOf(dulu); gsap.to(dulu, { autoAlpha: 0, yPercent: tenang ? 0 : -6, duration: tenang ? 0 : 0.25, ease: 'power2.in' }); }
   if (kini) masuk(kini, dulu ? 0.12 : 0);
   if (n >= 0) setMalam(n < AKHIR);
+  if (n >= 4) void ruang?.siapkan('day'); // siang baru dipakai di akhir tur
   if (!buka) arahkan();
 }
 
@@ -290,7 +291,10 @@ function sorot(nama: string | null, x: number, y: number) {
   tanda.style.transform = `translate(${Math.min(innerWidth - w - 12, x + 18)}px, ${y + 20}px)`;
 }
 
+let mulaiSudah = false;
 async function mulai3D() {
+  if (mulaiSudah) return;
+  mulaiSudah = true;
   try {
     const { Ruang } = await import('./ruang');
     const r = new Ruang($<HTMLCanvasElement>('#kanvas'), wadah, tenang);
@@ -298,7 +302,7 @@ async function mulai3D() {
     r.onSorot = sorot;
     await r.mulai(malam());
     ruang = r;
-    r.setMalam(malam());
+    if (picu?.isActive) r.setMalam(malam());
     if (picu) r.setJalur(picu.progress * AKHIR, TUR);
     r.nyala.value = tenang || (picu && picu.progress > 0) ? 1 : 0.07;
     akar.classList.add('siap');
@@ -313,16 +317,21 @@ async function mulai3D() {
 }
 
 /* ---------- foto partikel dan pembuka ---------- */
+const modulPotret = import('./potret'); // unduh sejak awal, jangan menunggu huruf
+modulPotret.catch(() => {});
 async function mulaiPotret() {
   try {
-    const { Potret } = await import('./potret');
+    const { Potret } = await modulPotret;
     const p = new Potret($<HTMLCanvasElement>('#potret'), tenang);
     const B = import.meta.env.BASE_URL;
-    await p.muat([`${B}foto/panggung.webp`, `${B}foto/almamater.webp`, `${B}foto/koko.webp`]);
-    Object.assign(p.s, S, { pasang: akar.classList.contains('merah') ? 1 : 0, pindai: tenang ? 1.2 : -0.05 });
-    p.diam = !!picu?.isActive;
-    potret = p;
-    akar.classList.add('berpotret');
+    await p.muat([`${B}foto/panggung.webp`, `${B}foto/almamater.webp`, `${B}foto/koko.webp`], () => {
+      const pindai = !tenang && scrollY < innerHeight;
+      Object.assign(p.s, S, { pasang: akar.classList.contains('merah') ? 1 : 0, pindai: pindai ? -0.05 : 1.2 });
+      p.diam = !!picu?.isActive;
+      potret = p;
+      akar.classList.add('berpotret');
+      if (pindai) gsap.to(p.s, { pindai: 1.12, duration: 1.7, ease: 'power2.inOut' });
+    });
   } catch (e) {
     console.warn('Foto partikel tidak tersedia:', e);
     akar.classList.add('tanpa-potret');
@@ -330,19 +339,23 @@ async function mulaiPotret() {
 }
 
 async function mulai() {
-  await Promise.all([document.fonts.load("850 100px 'Archivo Variable'"), document.fonts.load("700 40px 'Atkinson Hyperlegible Next Variable'")]).catch(() => {});
+  const huruf = Promise.all([document.fonts.load("850 100px 'Archivo Variable'"), document.fonts.load("700 40px 'Atkinson Hyperlegible Next Variable'")]).then(() => nama.ukur()).catch(() => {});
+  await Promise.race([huruf, new Promise((r) => setTimeout(r, 1500))]);
   nama.ukur();
   onLang(() => { teks(); if (buka) isiLembar(buka); });
   setLang(getLang());
   akar.classList.add('mulai');
   if (location.hash) rute();
-  await mulaiPotret();
   if (!tenang && scrollY < innerHeight) {
-    if (potret) gsap.to(potret.s, { pindai: 1.12, duration: 2.3, ease: 'power2.inOut' });
-    gsap.fromTo('#nama i', { yPercent: 105 }, { yPercent: 0, duration: 1.5, stagger: 0.055, delay: 0.55, ease: 'expo.out' });
-    gsap.fromTo('#pembuka .depan, #kenal', { opacity: 0 }, { opacity: 1, duration: 1.1, delay: 1.5, stagger: 0.15 });
-  } else if (potret) potret.s.pindai = 1.2;
+    gsap.fromTo('#nama i', { yPercent: 105 }, { yPercent: 0, duration: 1.1, stagger: 0.035, ease: 'expo.out' });
+    gsap.fromTo('#pembuka .depan, #kenal', { opacity: 0 }, { opacity: 1, duration: 0.7, delay: 0.35, stagger: 0.1 });
+  }
   akar.classList.add('tampil');
-  await mulai3D();
+  // ruangan 3D diunduh belakangan: saat mulai menggulir, atau ketika halaman sudah tenang
+  if (buka || scrollY > innerHeight * 0.2) void mulai3D();
+  else addEventListener('scroll', () => void mulai3D(), { once: true, passive: true });
+  await mulaiPotret();
+  const hemat = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (!hemat) setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(() => void mulai3D(), { timeout: 3000 }) : void mulai3D()), 2500);
 }
 mulai();
