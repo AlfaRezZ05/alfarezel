@@ -6,7 +6,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
 import { getLang, KARYA, KONTAK, onLang, setLang, TENTANG, tr, UI, type Id } from './content';
-import { h } from './dom';
+import { h, s as svg } from './dom';
+import { Garis, GERAK } from './garis';
 import { MINI } from './minis';
 import { Nama } from './nama';
 import type { Potret } from './potret';
@@ -42,6 +43,7 @@ gsap.ticker.add((t) => {
   if (scrollY < innerHeight * 2) nama.langkah(t, dt);
   geserSabuk(dt);
   potret?.gambar(t, dt);
+  gambarGerak(t);
 });
 gsap.ticker.lagSmoothing(0);
 const lompat = (y: number, cepat = false) => { if (lenis) lenis.scrollTo(y, { immediate: cepat, force: true, duration: 1.6 }); else scrollTo(0, y); };
@@ -65,10 +67,12 @@ function teks() {
   $('#tentang-judul').textContent = tr(UI.tentang);
   $('#cerita').replaceChildren(...TENTANG.isi.map((p) => h('p', {}, tr(p))));
   tur.replaceChildren(
-    h('div', { class: 'adegan' }, h('h2', { id: 'proyek-judul', class: 'judul' }, tr(UI.meja)), h('div', { class: 'ket' }, h('p', {}, tr(UI.mejaIsi)))),
+    h('div', { class: 'adegan' }, h('h2', { id: 'proyek-judul', class: 'judul', style: '--kata:6' }, tr(UI.meja)), h('div', { class: 'ket' }, h('p', {}, tr(UI.mejaIsi)))),
     ...TUR.map((id) => {
       const k = karya(id);
-      return h('article', { class: 'adegan' }, h('h3', { class: 'judul' }, tr(k.judul)), h('div', { class: 'ket' }, h('p', {}, tr(k.ringkas)),
+      const g = svg('svg', { class: 'grafis', viewBox: '0 0 160 56', 'aria-hidden': 'true' });
+      g.innerHTML = GERAK[id] ?? '';
+      return h('article', { class: 'adegan' }, h('h3', { class: 'judul', style: `--kata:${Math.max(...tr(k.judul).split(' ').map((q) => q.length))}` }, tr(k.judul)), h('div', { class: 'ket' }, g, h('p', {}, tr(k.ringkas)),
         h('a', { class: 'tombol', href: `#${id}`, 'aria-label': `${tr(UI.coba)}: ${tr(k.judul)}` }, h('span', {}, tr(UI.coba)))));
     }),
     h('div', { class: 'adegan sisa' }, h('h3', {}, tr(UI.sisa)), h('ul', {}, ...SISA.map((k) => h('li', {}, h('a', {
@@ -98,7 +102,25 @@ function geserSabuk(dt: number) {
 }
 
 /* ---------- semua gerak yang terikat gulir ---------- */
-const S = { t1: 0, t2: 0, geserB: 0, perbesar: 1 };
+const S = { t1: 0, t2: 0, geserB: 0, perbesar: 1, bentuk: 0, muncul: 0 };
+const garis = new Garis($('#garis'));
+const ukur = $('#ukur');
+function gambarGerak(t: number) {
+  if (akar.dataset.adegan === 'tentang' && S.muncul > 0) garis.gambar(S.bentuk, S.muncul, tenang ? 0 : t);
+  // garis ukur wajah menempel pada foto pembuka
+  if (potret && akar.classList.contains('mengukur')) {
+    const v = potret.slotPembuka;
+    ukur.style.cssText = `width:${v.z}px;height:${v.w}px;transform:translate(${akar.clientWidth / 2 + v.x - v.z / 2}px,${$('#potret').clientHeight / 2 - v.y - v.w / 2}px)`;
+    if (S.t1 > 0) akar.classList.remove('mengukur');
+  }
+}
+/** Ukuran teks di HP menentukan letak foto, bukan sebaliknya. */
+function ukurTata() {
+  const hp = sempit.matches, bawah = (q: string) => { const e = $(q); return e.offsetTop + e.offsetHeight; };
+  if (potret) potret.tata = hp ? { kenal: bawah('#kenal'), kontak: bawah('#hubungi') } : { kenal: 0, kontak: 0 };
+  const p = [...$('#cerita').children] as HTMLElement[];
+  if (hp && p.length) akar.style.setProperty('--batas-teks', `${Math.min(...p.map((e) => e.offsetTop)) + 6}px`);
+}
 const adegan = (a: string) => { akar.dataset.adegan = a; };
 function gerakkan() {
   konteks?.revert();
@@ -106,7 +128,7 @@ function gerakkan() {
   picu = null;
   konteks = gsap.context(() => {
     const kirim = () => { akar.classList.toggle('bercerita', S.geserB > 0.4); if (potret) Object.assign(potret.s, { t1: S.t1, t2: S.t2, geserB: S.geserB, perbesar: S.perbesar }); };
-    Object.assign(S, { t1: 0, t2: 0, geserB: 0, perbesar: 1 });
+    Object.assign(S, { t1: 0, t2: 0, geserB: 0, perbesar: 1, bentuk: 0, muncul: 0 });
 
     /* 1. nama terlempar, foto hancur dan tersusun ulang */
     const a = gsap.timeline({ onUpdate: kirim, scrollTrigger: { trigger: '#pembuka', start: 'top top', end: 'bottom bottom', scrub: tenang ? true : 0.7 } });
@@ -121,6 +143,11 @@ function gerakkan() {
     const b = gsap.timeline({ onUpdate: kirim, scrollTrigger: { trigger: '#tentang', start: 'top top', end: 'bottom bottom', scrub: tenang ? true : 0.6 } });
     b.to(S, { geserB: 1, duration: 0.16, ease: 'power2.inOut' }, 0.12).to('#sabuk', { yPercent: -60, autoAlpha: 0, duration: 0.14, ease: 'power2.in' }, 0.13);
     const mulai = 0.24, jatah = (1 - mulai) / p.length;
+    b.to(S, { muncul: 1, duration: jatah * 0.5, ease: 'none' }, mulai)
+      .to(S, { bentuk: 1, duration: jatah * 0.3, ease: 'none' }, mulai + jatah * 0.9)
+      .to(S, { bentuk: 2, duration: jatah * 0.3, ease: 'none' }, mulai + jatah * 1.45)
+      .to(S, { bentuk: 3, duration: jatah * 0.3, ease: 'none' }, mulai + jatah * 1.9)
+      .to('#garis', { x: () => innerWidth * 0.7, rotation: -8, autoAlpha: 0, duration: jatah * 0.12, ease: 'power2.in' }, mulai + jatah * 2.86);
     p.forEach((e, i) => {
       const x = SplitText.create(e, { type: 'words', wordsClass: 'kata' }); pecahan.push(x);
       const t = mulai + i * jatah;
@@ -154,6 +181,7 @@ function gerakkan() {
     }
   });
   ScrollTrigger.refresh();
+  ukurTata();
 }
 
 /* ---------- tur ruangan ---------- */
@@ -171,6 +199,7 @@ function gantiLangkah(n: number) {
   if (n === langkah) return;
   const dulu = tur.children[langkah] as HTMLElement | undefined, kini = tur.children[n] as HTMLElement | undefined;
   langkah = n;
+  for (const e of tur.children) e.classList.toggle('kini', e === kini);
   [...daftar.children].forEach((e, i) => (i === n - 1 ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current')));
   daftar.classList.toggle('ada', n > 0 && n < AKHIR);
   $('.bayang').classList.toggle('pekat', n === AKHIR);
@@ -202,7 +231,7 @@ const keLangkah = (i: number, cepat = false) => lompat(yLangkah(i), cepat);
 function arahkan() {
   if (!ruang) return;
   ruang.setFokus(buka);
-  ruang.panel = buka ? (sempit.matches ? { w: 0, h: lembar.offsetHeight } : { w: lembar.offsetWidth, h: 0 }) : { w: 0, h: innerHeight * (sempit.matches ? 0.36 : 0.3) };
+  ruang.panel = buka ? (sempit.matches ? { w: 0, h: lembar.offsetHeight } : { w: lembar.offsetWidth, h: 0 }) : { w: 0, h: wadah.clientHeight * (sempit.matches ? 0.42 : 0.3) };
 }
 
 /* ---------- lembar proyek ---------- */
@@ -262,7 +291,7 @@ function rute() {
 addEventListener('hashchange', rute);
 addEventListener('popstate', rute);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && buka) tutupLembar(); });
-addEventListener('resize', arahkan);
+addEventListener('resize', () => { arahkan(); ukurTata(); });
 $('#menu').addEventListener('click', (e) => {
   const id = (e.target as HTMLElement).closest('a')?.hash;
   if (!id) return;
@@ -330,7 +359,12 @@ async function mulaiPotret() {
       p.diam = !!picu?.isActive;
       potret = p;
       akar.classList.add('berpotret');
-      if (pindai) gsap.to(p.s, { pindai: 1.12, duration: 1.7, ease: 'power2.inOut' });
+      ukurTata();
+      if (pindai) {
+        gsap.to(p.s, { pindai: 1.12, duration: 1.7, ease: 'power2.inOut' });
+        setTimeout(() => akar.classList.add('mengukur'), 700);
+        setTimeout(() => akar.classList.remove('mengukur'), 5600);
+      }
     });
   } catch (e) {
     console.warn('Foto partikel tidak tersedia:', e);

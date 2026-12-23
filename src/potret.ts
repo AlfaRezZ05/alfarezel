@@ -101,6 +101,9 @@ export class Potret {
   private tikus = new Vector2(); private tikusTuju = new Vector2(); private gerak = new Vector2(); private adaTikus = false;
   s: Keadaan = { pasang: 0, t1: 0, t2: 0, geserB: 0, perbesar: 1, pindai: -0.05 };
   diam = false;
+  /** batas bawah teks di HP (piksel), supaya foto tidak menabraknya */
+  tata = { kenal: 0, kontak: 0 };
+  get slotPembuka() { return this.slot[0]; }
 
   constructor(canvas: HTMLCanvasElement, private tenang: boolean) {
     this.r = new WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
@@ -144,7 +147,7 @@ export class Potret {
   }
 
   private ukur() {
-    const w = innerWidth, h = this.r.domElement.clientHeight || innerHeight;
+    const w = document.documentElement.clientWidth, h = this.r.domElement.clientHeight || innerHeight;
     this.w = w; this.h = h;
     const dpr = Math.min(devicePixelRatio, w < 821 ? 2 : 1.5);
     this.r.setPixelRatio(dpr); this.r.setSize(w, h, false);
@@ -158,9 +161,9 @@ export class Potret {
     const { w, h, s } = this, tegak = w < 821;
     const pas = (v: Vector4, W: number, rasio: number, cx: number, atas: number) => { const H = W * rasio; v.set(cx, h / 2 - atas - H / 2, W, H); };
     { const W = (tegak ? w * 1.22 : Math.max(w * 0.47, h * 0.7)) * s.perbesar, H = W * (2000 / 929);
-      pas(this.slot[0], W, 2000 / 929, w / 2 - W / 2 + (tegak ? W * 0.1 : (s.perbesar - 1) * W * 0.5), h * (tegak ? 0.13 : 0.1) - H * 0.14); }
-    { const H = h * (tegak ? 0.98 : 1.3); pas(this.slot[1], (H * 780) / 1530, 1530 / 780, tegak ? 0 : s.geserB * w * 0.25, h * (tegak ? 0.1 : 0.12)); }
-    { const H = h * (tegak ? 0.86 : 1.22); pas(this.slot[2], (H * 875) / 1500, 1500 / 875, tegak ? w * 0.06 : w * 0.235, h * (tegak ? 0.52 : 0.12)); }
+      pas(this.slot[0], W, 2000 / 929, w / 2 - W / 2 + (tegak ? W * 0.1 : (s.perbesar - 1) * W * 0.5), (tegak ? Math.max(h * 0.12, this.tata.kenal + 6) : h * 0.1) - H * 0.14); }
+    { const H = h * (tegak ? 0.98 + s.geserB * 0.14 : 1.3); pas(this.slot[1], (H * 780) / 1530, 1530 / 780, tegak ? 0 : s.geserB * w * 0.25, h * (tegak ? 0.1 : 0.12)); }
+    { const atas = Math.max(h * 0.46, this.tata.kontak + 18), H = tegak ? Math.max((h - atas) * 1.5, w * 1.35) : h * 1.22; pas(this.slot[2], (H * 875) / 1500, 1500 / 875, tegak ? w * 0.04 : w * 0.235, tegak ? atas : h * 0.12); }
   }
 
   gambar(t: number, dt: number) {

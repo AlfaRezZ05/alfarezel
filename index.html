@@ -2,7 +2,7 @@
 <html lang="id" data-waktu="malam" data-adegan="pembuka">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover" />
     <title>Muhammad Alfarezel</title>
     <meta name="description" content="Portofolio Muhammad Alfarezel, mahasiswa Teknologi Kedokteran ITS. Benda-benda di meja kerjanya adalah proyek yang bisa dicoba." />
     <meta name="theme-color" content="#050506" />
@@ -17,6 +17,12 @@
     <div id="latar" aria-hidden="true"></div>
     <div id="sabuk" aria-hidden="true"></div>
     <canvas id="potret" aria-hidden="true"></canvas>
+    <svg id="ukur" viewBox="0 0 929 2000" aria-hidden="true">
+      <path pathLength="1" d="M330 498L352 606L374 716L394 782L424 874L596 806L668 642L455 604L352 606" />
+      <path pathLength="1" d="M374 716L596 806M455 604L394 782" />
+      <circle cx="330" cy="498" r="8" /><circle cx="352" cy="606" r="8" /><circle cx="374" cy="716" r="8" /><circle cx="394" cy="782" r="8" />
+      <circle cx="424" cy="874" r="8" /><circle cx="596" cy="806" r="8" /><circle cx="668" cy="642" r="8" /><circle cx="455" cy="604" r="8" />
+    </svg>
 
     <header id="atas">
       <nav id="menu" aria-label="Halaman"></nav>
@@ -36,6 +42,7 @@
         <div class="lekat">
           <h2 id="tentang-judul" class="sr"></h2>
           <img class="statis" src="/foto/almamater.webp" width="780" height="1530" alt="" loading="lazy" />
+          <svg id="garis" viewBox="0 0 100 100" aria-hidden="true"></svg>
           <div id="cerita"></div>
         </div>
       </section>

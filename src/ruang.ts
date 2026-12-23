@@ -74,7 +74,7 @@ export class Ruang {
   /** 0 = lampu ruangan mati (layar tetap menyala) */
   nyala = { value: 1 };
   private jalur = 0; private jalurK = 0; private urutan: Id[] = [];
-  private guling = 0;
+  private guling = 0; private digeser = false;
   private pusat = new Map<string, Vector3>(); private asalQ = new Map<string, Quaternion>(); private naik = new Map<string, number>();
   onKlik: (k: Klik) => void = () => {};
   onSorot: (nama: string | null, x: number, y: number) => void = () => {};
@@ -171,6 +171,7 @@ export class Ruang {
       if (e.pointerType === 'mouse') { this.ptrAda = true; this.cekSorot(e); }
       if (turun && Math.hypot(e.clientX - turun.x, e.clientY - turun.y) > 7) seret = true;
       if (turun && seret && !this.fokus && this.batas > 0) {
+        this.digeser = true;
         this.geserTuju = Math.max(-this.batas, Math.min(this.batas, turun.g - ((e.clientX - turun.x) / this.lebar) * 1.9));
       }
     });
@@ -236,7 +237,7 @@ export class Ruang {
     this.r.setSize(w, h, false);
     this.cam.aspect = w / h;
     const tegak = w / h < 1.25;
-    const terlihat = 3 * (w / h);
+    const terlihat = 2.7 * (w / h);
     this.batas = tegak ? Math.max(0, (3.5 - terlihat) / 2) : 0;
     if (tegak && !this.siap) {
       this.geserTuju = Math.max(-this.batas, -0.68);
@@ -248,7 +249,7 @@ export class Ruang {
   private home() {
     const asp = this.lebar / this.tinggi, k = 2 * Math.tan((FOV * Math.PI) / 360);
     const tegak = asp < 1.25;
-    const jarak = tegak ? 3 / k : Math.max(1.98 / k, Math.min(3.7, 1.98 * asp) / (k * asp));
+    const jarak = tegak ? 2.7 / k : Math.max(1.98 / k, Math.min(3.7, 1.98 * asp) / (k * asp));
     const x = 0.12 + this.geser;
     const px = this.tenang || !this.ptrAda ? 0 : this.ptr.x, py = this.tenang || !this.ptrAda ? 0 : this.ptr.y;
     return {
@@ -258,7 +259,8 @@ export class Ruang {
   }
 
   private pose(id: Id | null, w: number, h: number) {
-    if (!id) return { ...this.home(), ox: 0, oy: 0 };
+    // di layar tegak judul menutupi bagian bawah, jadi meja digeser naik
+    if (!id) return { ...this.home(), ox: 0, oy: this.lebar / this.tinggi < 1.25 ? this.tinggi * 0.13 : 0 };
     const P = POSE[id];
     const fx = Math.max(0.3, 1 - w / this.lebar), fy = Math.max(0.28, 1 - h / this.tinggi);
     const k = 2 * Math.tan((FOV * Math.PI) / 360), asp = this.lebar / this.tinggi;
@@ -282,7 +284,7 @@ export class Ruang {
   }
 
   private bingkai(dt: number) {
-    if (dt) this.geser += (this.geserTuju - this.geser) * (1 - Math.exp(-dt * (this.waktu < 3 ? 1.9 : 9)));
+    if (dt) this.geser += (this.geserTuju - this.geser) * (1 - Math.exp(-dt * (this.digeser ? 9 : 1.9)));
     this.jalurK += (this.jalur - this.jalurK) * (dt && !this.tenang ? 1 - Math.exp(-dt * 6) : 1);
     const s = this.sasaran();
     const k = !dt || this.tenang ? 1 : 1 - Math.exp(-dt * (this.fokus ? 3.6 : this.jalurK > 0.02 ? 9 : 4));
@@ -302,6 +304,8 @@ export class Ruang {
     this.akhir = now; this.waktu += dt;
     const lembut = (v: number) => 1 - Math.exp(-dt * v);
     this.malam.value += (this.malamTuju * (this.aktif() === 'morgue' ? 0.72 : 1) - this.malam.value) * lembut(5);
+    // di HP ruangan lebih lebar dari layar: kamera menyapu pelan sampai pengunjung menggesernya sendiri
+    if (this.batas > 0 && !this.digeser && !this.tenang && !this.fokus && this.jalurK < 0.4) this.geserTuju = -Math.cos(this.waktu * 0.32) * this.batas * 0.8;
     this.bingkai(dt);
 
     for (const n in this.layar) this.layar[n].langkah?.(this.waktu, dt, this.aktif() === 'neon' && n === 'screen_console');
